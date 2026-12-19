@@ -1,4 +1,4 @@
-# 街坊小店一站式 ShopTill HK v2.0.1
+# 街坊小店一站式 ShopTill HK v2.0.2
 
 香港街坊小店／市集攤檔嘅一站式工具：大字收銀找續（港幣面額逐張拆解）、庫存入貨盤點、會員積分、WhatsApp 落單、電子收據。單一 `index.html`，離線可用，資料只存本機。
 
@@ -28,11 +28,11 @@
 - AI 銷售洞察引導（可選、預設唔用）：核心唔用 AI；最多 5 個自帶 Key（本地 Ollama／LM Studio 私隱優先→雲端免費額度唔綁卡→付費可選明示），Key 只存裝置、匯出剔除；只產生匿名匯總摘要，逐次同意後由用戶自己貼去 AI 工具，程式唔自動連線傳送
 
 **三語・無障礙・私隱**
-- 繁體（預設香港用字）／简体／English，即時切換記住選擇（每語 258 字串，含收據同 WhatsApp 範本）
+- 繁體（預設香港用字）／简体／English，即時切換記住選擇（每語 255 字串，含收據同 WhatsApp 範本）
 - 版面寬鬆；字體三檔、高對比、減少動畫、長者／SEN 模式、aria-live、鍵盤焦點、大掣最少 52px
 - 資料只存裝置 localStorage，唔上傳；會員個人資料要先取得客人同意，店主負責保管；一鍵清除全部本機資料（含 AI Key）
 - JSON 備份向後兼容 v1（舊備份匯入自動補齊新欄位）；匯出自動剔除 Key／PIN
-- 廣告示範位可關閉＋付費去廣告示範開關，長者／SEN 自動隱藏，未接真廣告、冇假發布商編號
+- **冇廣告版、免費、任何人都可以用**：唔賣廣告、冇廣告位、冇追蹤；全部功能開放、唔設付費牆
 
 ## 使用
 
@@ -41,8 +41,8 @@
 ## 測試
 
 ```bash
-node tests/run_tests.js            # 135 項
-python3 tests/browser_test.py      # 47 項瀏覽器實測＋手機／平板／桌面截圖（docs/screenshots/，需 playwright）
+node tests/run_tests.js            # 148 項
+python3 tests/browser_test.py      # 48 項瀏覽器實測＋手機／平板／桌面截圖（docs/screenshots/，需 playwright）
 python3 scripts/automate.py        # 一鍵流水線：測試→三語→密鑰掃描→打包 zip+SHA-256→manifest→報告
 ```
 

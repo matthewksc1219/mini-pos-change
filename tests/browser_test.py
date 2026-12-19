@@ -142,15 +142,14 @@ with sync_playwright() as pw:
     check("receipt member + points", "陳太" in receipt2 and "積分" in receipt2)
     check("receipt WA share button", page.locator("#receiptWaBtn").is_visible())
     page.click("#receiptCloseBtn")
-    # back to advanced for ad-free demo toggle
+    # back to advanced: ad-free edition has no ad slot / paid toggle at all
     page.click("#modeAdv"); page.wait_for_timeout(300)
     page.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-    page.check("#setAdFree"); page.wait_for_timeout(200)
-    check("ad-free demo hides ad", not page.locator("#adSlot").is_visible())
-    page.uncheck("#setAdFree"); page.wait_for_timeout(200)
-    # elder mode hides ad
+    check("no ad slot element", page.locator("#adSlot").count() == 0)
+    check("no paid ad-removal toggle", page.locator("#setAdFree").count() == 0)
+    # elder/SEN mode still works (extra-large text)
     page.check("#setElder"); page.wait_for_timeout(200)
-    check("elder hides ad slot", not page.locator("#adSlot").is_visible())
+    check("elder mode extra-large text", page.evaluate("document.documentElement.dataset.font") == "xlarge")
     page.uncheck("#setElder")
     check("no page errors", not errors)
     if errors: print(errors)

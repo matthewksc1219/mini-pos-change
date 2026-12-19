@@ -1,10 +1,10 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "released": "2026-12-19",
   "url": "https://github.com/matthewksc1219/mini-pos-change",
   "notes": {
-    "zh-Hant": "加入新版本提示：發現更新會溫和提醒，可稍後或跳過。",
-    "zh-Hans": "加入新版本提示：发现更新会温和提醒，可稍后或跳过。",
-    "en": "Adds gentle update notifications with remind-later and skip options."
+    "zh-Hant": "冇廣告版：移除廣告位同付費去廣告開關，任何人都可以用，全部功能開放、唔設付費牆。",
+    "zh-Hans": "无广告版：移除广告位和付费去广告开关，任何人都可以使用，全部功能开放、不设付费墙。",
+    "en": "Ad-free edition: ad slot and paid ad-removal toggle removed; open to everyone with all features unlocked and no paywall."
   }
 }

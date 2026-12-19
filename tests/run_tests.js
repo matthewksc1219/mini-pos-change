@@ -198,6 +198,12 @@ for(const id of ["memberSel","pointsUse","waGenBtn","waParseBtn","ordersBox","in
 ok("ai consent gate",html.includes("aiConsent"));
 ok("member privacy consent text",html.includes("先取得客人同意"));
 ok("wa terms text",html.includes("WhatsApp 官方條款"));
+// ad-free edition: no ad slot / AdSense / paid ad-removal toggle anywhere in code
+ok("no adsense or ad slot",!/adsense|adSlot|adslot/i.test(html));
+ok("no ad-free toggle or demo i18n",!/setAdFree|adFreeDemo|adDemo|\badClose\b/.test(html));
+ok("no ad demo / paywall wording",!/廣告示範|示範位|去廣告|付費版|premium|monetiz/i.test(html));
+const legacyMig=migrateBackup({products:[],sales:[],settings:{pointsEveryCents:500,adFreeDemo:true}});
+ok("legacy ad setting stripped on migrate",!("adFreeDemo" in legacyMig.settings)&&legacyMig.settings.pointsEveryCents===500);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);

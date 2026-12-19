@@ -4,7 +4,7 @@
 import hashlib, json, pathlib, re, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 DIST = ROOT / "dist"
 EXCLUDE_DIRS = {"dist", "__pycache__", ".git"}
 EXCLUDE_FILES = {"automation_report.md", "manifest.json"}

@@ -2,7 +2,7 @@
 <html lang="zh-Hant-HK">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>街坊小店一站式 ShopTill HK</title>
 <meta name="description" content="香港小商戶一站式：大字收銀找續、庫存入貨盤點、會員積分、WhatsApp 落單、電子收據。資料只存本機，唔收款、唔接支付、收據非正式發票。">
 <link rel="icon" href="assets/favicon-32.png">
@@ -95,8 +95,6 @@ th{color:var(--muted);font-size:.9rem}
 .kpi{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px}
 .kpi .v{font-size:1.7rem;font-weight:900}
 .kpi .k{color:var(--muted);font-size:.92rem}
-.adslot{border:2px dashed var(--border);border-radius:var(--radius);padding:16px 20px;margin:0 0 24px;display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--surface2);color:var(--muted)}
-.adslot button{min-height:48px}
 .switchrow{display:flex;flex-wrap:wrap;gap:12px 26px;margin:12px 0}
 .switchrow label{display:flex;gap:10px;align-items:center;margin:0;font-weight:600;cursor:pointer;min-height:48px}
 .switchrow input{width:28px;height:28px;accent-color:var(--accent)}
@@ -120,6 +118,25 @@ textarea{min-height:96px}
   body *{visibility:hidden}
   #receiptPrint,#receiptPrint *{visibility:visible}
   #receiptPrint{position:absolute;inset:0;padding:24px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+}
+</style>
+<style id="overflow-guard">
+/* 移動端溢出防護（2026-12-19 統一標準）：唔畀任何元素撐闊頁面 */
+html,body{overflow-x:clip;max-width:100%}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg,iframe{max-width:100%}
+img,video{height:auto}
+pre{max-width:100%;overflow-x:auto}
+table{max-width:100%}
+input,select,textarea{max-width:100%}
+input[type="file"]{width:100%}
+label{max-width:100%}
+.modalbox,.dialog,[role="dialog"]{max-width:calc(100vw - 24px)}
+.bottom-nav,.bottomnav,.tabbar{padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:768px){
+  input,select,textarea{font-size:max(16px,1em) !important} /* 防 iOS 聚焦自動放大 */
+  header,.topbar,.headtools{flex-wrap:wrap}
+  .table-wrap,.table-responsive{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 }
 </style>
 </head>
@@ -147,11 +164,6 @@ textarea{min-height:96px}
 </header>
 
 <p class="notice" data-i18n="honestNotice">誠實說明：呢個係輔助計算工具，唔收款、唔接八達通／PayMe／FPS 支付、唔出正式發票，唔取代會計系統。電子支付只係記錄，收款請用返官方 App。</p>
-
-<div class="adslot" id="adSlot">
-  <span data-i18n="adDemo">廣告示範位（未接真廣告）— 免費版預留，付費版冇廣告；長者／SEN 模式自動隱藏。</span>
-  <button id="adClose" data-i18n="adClose">關閉</button>
-</div>
 
 <div class="grid">
   <main>
@@ -315,7 +327,6 @@ textarea{min-height:96px}
         </div>
         <div class="switchrow">
           <label><input type="checkbox" id="setBlockOut"> <span data-i18n="blockOut">缺貨唔畀賣</span></label>
-          <label><input type="checkbox" id="setAdFree"> <span data-i18n="adFreeDemo">付費去廣告（示範）</span></label>
         </div>
         <div class="btnrow"><button id="shopSaveBtn" class="warmbtn" data-i18n="shopSave">儲存店舖設定</button></div>
       </details>
@@ -341,7 +352,7 @@ textarea{min-height:96px}
       <details>
         <summary data-i18n="advSettings">設定・PIN 鎖・私隱</summary>
         <div class="switchrow">
-          <label><input type="checkbox" id="setElder"> <span data-i18n="setElder">長者／SEN 模式（特大字、隱藏廣告）</span></label>
+          <label><input type="checkbox" id="setElder"> <span data-i18n="setElder">長者／SEN 模式（特大字）</span></label>
           <label><input type="checkbox" id="setContrast"> <span data-i18n="setContrast">高對比</span></label>
           <label><input type="checkbox" id="setMotion"> <span data-i18n="setMotion">減少動畫</span></label>
           <label><input type="checkbox" id="setSpeak"> <span data-i18n="setSpeak">完成交易自動朗讀找續</span></label>
@@ -594,14 +605,13 @@ function migrateBackup(data){if(!data||!Array.isArray(data.products)||!Array.isA
     orders:Array.isArray(data.orders)?data.orders:[],
     stockMoves:Array.isArray(data.stockMoves)?data.stockMoves:[],
     shop:{name:"",address:"",phone:"",waPhone:"",...(data.shop||{})},
-    settings:{pointsEveryCents:1000,pointValueCents:10,blockOutOfStock:false,adFreeDemo:false,...(data.settings||{})},
+    settings:(()=>{const s=data.settings||{};return {pointsEveryCents:s.pointsEveryCents??1000,pointValueCents:s.pointValueCents??10,blockOutOfStock:!!s.blockOutOfStock};})(),
     seq:Number(data.seq)||1};}
 /*PURE-END*/
 
 const I18N={
 "zh-Hant":{appName:"街坊小店一站式",tagline:"收銀找續・庫存・會員・WhatsApp 落單・電子收據",modeSimple:"一般收銀",modeAdv:"進階管理",
 honestNotice:"誠實說明：呢個係輔助計算工具，唔收款、唔接八達通／PayMe／FPS 支付、唔出正式發票，唔取代會計系統。電子支付只係記錄，收款請用返官方 App。",
-adDemo:"廣告示範位（未接真廣告）— 免費版預留，付費版冇廣告；長者／SEN 模式自動隱藏。",adClose:"關閉",
 products:"商品",productsSub:"撳商品大掣加入購物籃；範例商品可以喺進階模式改名、改價、改分類同顏色。",
 manualItem:"＋ 自訂金額項目",speak:"🔊 朗讀總額同找續",today:"每日結算（今日）",
 todaySub:"只計今日完成嘅交易；現金、折扣同找續分開列明，方便交更對數。",
@@ -610,7 +620,7 @@ advProducts:"商品庫管理（新增／編輯／批量匯入）",pName:"商品�
 pStock:"庫存（留空＝唔追蹤）",pLow:"低存提示門檻",pSave:"儲存商品",cancel:"取消",
 bulkLabel:"批量匯入：每行「名稱,價錢,分類,顏色,庫存」（顏色同庫存可留空）",bulkBtn:"批量加入商品",
 advReport:"報表（近 7 日・熱賣・分類）",advHistory:"交易歷史搜尋",histQ:"搜尋商品名、付款方式或日期（YYYY-MM-DD）",
-advSettings:"設定・PIN 鎖・私隱",setElder:"長者／SEN 模式（特大字、隱藏廣告）",setContrast:"高對比",setMotion:"減少動畫",
+advSettings:"設定・PIN 鎖・私隱",setElder:"長者／SEN 模式（特大字）",setContrast:"高對比",setMotion:"減少動畫",
 setSpeak:"完成交易自動朗讀找續",fontSize:"字體大小",fontNormal:"標準",fontLarge:"大",fontXLarge:"特大",
 pinLabel:"設定 PIN（4–8 位數字，鎖進階設定防誤改；本機防誤改，唔係保安加密）",pinSet:"設定／更改 PIN",pinClear:"清除 PIN",lockNow:"立即鎖定進階",
 importLabel:"匯入 JSON 備份（會覆蓋現有資料）",wipe:"🗑 一鍵清除全部本機資料",
@@ -620,7 +630,7 @@ hold:"掛單",resume:"取回掛單",clearBasket:"清空籃",pay:"收款",
 paySub:"揀付款方式（只記錄）；現金就撳客人俾嘅鈔票大掣，或者直接輸入收咗幾多。",
 paidLabel:"客人俾咗（HK$）",exact:"啱啱好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收據（列印／複製）",
 receiptTitle:"收據（非正式發票）",print:"列印",copy:"複製文字",close:"關閉",
-footer:"街坊小店一站式 v2.0.1・離線可用・資料只存本機・唔收款唔接支付・收據非正式發票",
+footer:"街坊小店一站式 v2.0.2・離線可用・資料只存本機・唔收款唔接支付・收據非正式發票",
 all:"全部",uncat:"未分類",stock:"存",lowStock:"低存",outStock:"缺貨",emptyBasket:"購物籃係空嘅，撳左邊商品加入。",
 subtotal:"小計",discount:"折扣",service:"服務費（加一）",total:"總額",change:"找續",shortBy:"唔夠錢，仲差",
 enterPaid:"輸入客人俾咗幾多，或者撳鈔票大掣。",exactChange:"啱啱好，唔使找續。",giveBack:"找返俾客人：",
@@ -639,11 +649,10 @@ wiped:"已清除，回復範例商品。",imported:"備份已匯入。",importBa
 copied:"收據文字已複製。",manualName:"自訂項目",manualPrompt:"輸入自訂項目金額（HK$）：",manualBad:"金額唔啱。",
 receiptNote:"此為購物記錄，並非正式發票。本工具唔收款、唔接支付。",thankYou:"多謝惠顧！",
 paid:"收咗",method:"付款方式",time:"時間",speakTotal:"總額",speakChange:"找續",speakShort:"唔夠錢，仲差",
-"advInventory": "庫存管理（入貨・盤點・低存清單・CSV）", "invSub": "SKU／條碼可手輸入（唔係掃描）；入貨同盤點調整全部留紀錄。", "sku": "SKU／條碼（手輸入）", "costPrice": "成本價（HK$）", "supplier": "供應商", "stockValueCost": "庫存價值（成本）", "stockValueRetail": "庫存價值（零售）", "lowList": "低存清單", "receiveTitle": "入貨登記", "receiveQty": "入貨數量", "receiveCost": "每件成本（HK$，可留空）", "receiveBtn": "登記入貨", "stocktakeTitle": "盤點調整（輸入實點數量）", "countedQty": "實點數量", "stocktakeNote": "盤點備註（可留空）", "stocktakeBtn": "確認盤點調整", "stockMoves": "庫存紀錄（最近 20 筆）", "exportStockCsv": "匯出庫存 CSV", "importStockCsv": "匯入庫存 CSV（按 SKU 或名稱更新／新增）", "invSaved": "庫存已更新並留紀錄。", "needProductQty": "請揀商品同輸入正確數量。", "moveReceive": "入貨", "moveAdjust": "盤點調整", "moveSale": "售出扣減", "moveUndo": "取消交易還原", "blockOut": "缺貨唔畀賣（關閉＝只警告）", "outStockBlocked": "呢件商品已缺貨，唔可以加入購物籃。", "outStockWarn": "注意：呢件商品庫存不足。", "advMembers": "會員管理（積分・等級折扣・消費紀錄）", "membersSub": "會員資料只存本機。店主有責任先取得客人同意先記錄電話等個人資料；唔好記錄身份證等敏感資料。", "memberName": "會員姓名／稱呼", "memberPhone": "電話（可選，先取得同意）", "memberTier": "等級", "memberDiscountPct": "會員折扣 %", "memberBirthday": "生日月份（1–12，可選）", "memberNote": "備註（可選）", "memberSave": "儲存會員", "memberSearch": "搜尋會員姓名或電話", "points": "積分", "memberSpent": "累計消費", "memberHistory": "消費紀錄", "exportMembersCsv": "匯出會員 CSV", "memberSaved": "會員已儲存。", "needMemberName": "請輸入會員姓名／稱呼。", "confirmDelMember": "確定刪除呢位會員？消費紀錄會保留但唔再連結會員。", "memberDeleted": "會員已刪除。", "exportWarn": "匯出檔案含客人個人資料，請妥善保管、唔好隨便傳送。確定匯出？", "selectMember": "會員（可選，自動套折扣同積分）", "noMember": "散客（唔用會員）", "pointsRedeem": "用積分兌換折扣（分）", "pointsBalance": "積分結餘", "pointsEarned": "今次賺積分", "pointsUsed": "今次用積分", "memberDiscount": "會員折扣", "pointsDiscount": "積分兌換折扣", "tierNormal": "普通", "tierSilver": "銀卡", "tierGold": "金卡", "tierCustom": "自訂", "membersEmpty": "未有會員，喺上面新增第一位。", "memberHistoryEmpty": "呢位會員未有消費紀錄。", "waTitle": "WhatsApp 落單（產生訊息・貼上訂單解析・訂單狀態）", "waSub": "用購物籃產生落單訊息，經 wa.me 連結由你自己撳傳送；客人回覆訂單文字後，貼返入嚟解析入籃。程式唔會自動傳送、唔收集任何帳號密碼。", "waPhone": "店舖 WhatsApp 電話（852 開頭可省略）", "waGen": "用購物籃產生落單訊息", "waCopy": "複製訊息", "waOpen": "開啟 WhatsApp 傳送（自己撳）", "waMsgLabel": "落單訊息（可編輯）", "waPasteLabel": "貼上客人訂單文字，解析入籃", "waParse": "解析並建立訂單", "waPickup": "預約取貨時間（可選）", "waTerms": "請遵守 WhatsApp 官方條款：只聯絡同意接收訊息嘅客人，唔好群發騷擾；呢度唔係自動化群發工具。", "orderNo": "訂單編號", "orderStatus": "狀態", "stPending": "待確認", "stConfirmed": "已確認", "stPicked": "已取貨", "stCancelled": "已取消", "orderLoad": "載入購物籃", "orderDelete": "刪除訂單", "parseOk": "已解析入籃，請逐項核對數量同價錢。", "parseUnmatched": "以下行解析唔到，請手動核對加入：", "parseNone": "解析唔到任何商品，請檢查文字格式（每行：商品名 ×數量）。", "needBasketWa": "購物籃係空，先加入商品先產生訊息。", "ordersEmpty": "未有 WhatsApp 訂單。", "waOrderGreeting": "你好，我想落單：", "waOrderTotal": "預計總額", "waPickupLabel": "取貨時間", "waCopied": "訊息已複製。", "shopSettings": "店舖與收據設定・積分規則", "shopName": "店名（收據顯示）", "shopAddr": "店舖地址（可選）", "shopPhone": "店舖電話（可選）", "pointsEvery": "每消費 HK$ 幾多賺 1 分", "pointValue": "1 分兌換 HK$ 幾多", "shopSave": "儲存店舖設定", "shopSaved": "店舖設定已儲存。", "aiTitle": "AI 銷售洞察引導（可選・預設唔用）", "aiSub": "收銀、庫存、會員、訂單核心唔用 AI，營業同客人資料唔會送出裝置。呢度只產生匿名匯總摘要（冇姓名、電話、逐單資料），由你逐次同意後自己決定貼唔貼去 AI 工具。程式唔會自動連線或傳送。", "aiProviders": "建議次序：① 本地優先（私隱最好，完全本機）：Ollama、LM Studio（自己電腦運行，唔上傳；要留意硬件同模型下載大小）。② 雲端免費額度（唔綁卡優先，額度以官方為準、申請前核實）：例如 Groq、OpenRouter 免費模型等。③ 付費供應商只作可選，費用自付、明示收費。最多配 5 個自帶 Key，Key 只存呢部裝置、匯出備份會剔除。", "aiConsent": "我明白摘要係匿名匯總，並同意自己貼去所選 AI 工具（逐次同意）", "aiSummaryBtn": "產生匿名匯總摘要", "aiCopySummary": "複製摘要", "aiKeyLabel": "自帶 AI Key 槽位（最多 5 個，只存本機）", "aiSaveKeys": "儲存 Key 槽位（只存本機）", "aiSaved": "Key 槽位已儲存喺本機，匯出備份會剔除。", "aiNeedConsent": "請先勾選逐次同意，先產生摘要。", "aiSummaryTitle": "匿名銷售匯總（冇個人資料）", "adFreeDemo": "付費去廣告（示範開關，未收款）", "receiptWa": "經 WhatsApp 分享收據（自己撳）", "memberLabel": "會員", "pickupLabel": "預約取貨", "catalogNote": "商品目錄訊息：客人揀好回覆數量，店主貼返入程式解析。",
+"advInventory": "庫存管理（入貨・盤點・低存清單・CSV）", "invSub": "SKU／條碼可手輸入（唔係掃描）；入貨同盤點調整全部留紀錄。", "sku": "SKU／條碼（手輸入）", "costPrice": "成本價（HK$）", "supplier": "供應商", "stockValueCost": "庫存價值（成本）", "stockValueRetail": "庫存價值（零售）", "lowList": "低存清單", "receiveTitle": "入貨登記", "receiveQty": "入貨數量", "receiveCost": "每件成本（HK$，可留空）", "receiveBtn": "登記入貨", "stocktakeTitle": "盤點調整（輸入實點數量）", "countedQty": "實點數量", "stocktakeNote": "盤點備註（可留空）", "stocktakeBtn": "確認盤點調整", "stockMoves": "庫存紀錄（最近 20 筆）", "exportStockCsv": "匯出庫存 CSV", "importStockCsv": "匯入庫存 CSV（按 SKU 或名稱更新／新增）", "invSaved": "庫存已更新並留紀錄。", "needProductQty": "請揀商品同輸入正確數量。", "moveReceive": "入貨", "moveAdjust": "盤點調整", "moveSale": "售出扣減", "moveUndo": "取消交易還原", "blockOut": "缺貨唔畀賣（關閉＝只警告）", "outStockBlocked": "呢件商品已缺貨，唔可以加入購物籃。", "outStockWarn": "注意：呢件商品庫存不足。", "advMembers": "會員管理（積分・等級折扣・消費紀錄）", "membersSub": "會員資料只存本機。店主有責任先取得客人同意先記錄電話等個人資料；唔好記錄身份證等敏感資料。", "memberName": "會員姓名／稱呼", "memberPhone": "電話（可選，先取得同意）", "memberTier": "等級", "memberDiscountPct": "會員折扣 %", "memberBirthday": "生日月份（1–12，可選）", "memberNote": "備註（可選）", "memberSave": "儲存會員", "memberSearch": "搜尋會員姓名或電話", "points": "積分", "memberSpent": "累計消費", "memberHistory": "消費紀錄", "exportMembersCsv": "匯出會員 CSV", "memberSaved": "會員已儲存。", "needMemberName": "請輸入會員姓名／稱呼。", "confirmDelMember": "確定刪除呢位會員？消費紀錄會保留但唔再連結會員。", "memberDeleted": "會員已刪除。", "exportWarn": "匯出檔案含客人個人資料，請妥善保管、唔好隨便傳送。確定匯出？", "selectMember": "會員（可選，自動套折扣同積分）", "noMember": "散客（唔用會員）", "pointsRedeem": "用積分兌換折扣（分）", "pointsBalance": "積分結餘", "pointsEarned": "今次賺積分", "pointsUsed": "今次用積分", "memberDiscount": "會員折扣", "pointsDiscount": "積分兌換折扣", "tierNormal": "普通", "tierSilver": "銀卡", "tierGold": "金卡", "tierCustom": "自訂", "membersEmpty": "未有會員，喺上面新增第一位。", "memberHistoryEmpty": "呢位會員未有消費紀錄。", "waTitle": "WhatsApp 落單（產生訊息・貼上訂單解析・訂單狀態）", "waSub": "用購物籃產生落單訊息，經 wa.me 連結由你自己撳傳送；客人回覆訂單文字後，貼返入嚟解析入籃。程式唔會自動傳送、唔收集任何帳號密碼。", "waPhone": "店舖 WhatsApp 電話（852 開頭可省略）", "waGen": "用購物籃產生落單訊息", "waCopy": "複製訊息", "waOpen": "開啟 WhatsApp 傳送（自己撳）", "waMsgLabel": "落單訊息（可編輯）", "waPasteLabel": "貼上客人訂單文字，解析入籃", "waParse": "解析並建立訂單", "waPickup": "預約取貨時間（可選）", "waTerms": "請遵守 WhatsApp 官方條款：只聯絡同意接收訊息嘅客人，唔好群發騷擾；呢度唔係自動化群發工具。", "orderNo": "訂單編號", "orderStatus": "狀態", "stPending": "待確認", "stConfirmed": "已確認", "stPicked": "已取貨", "stCancelled": "已取消", "orderLoad": "載入購物籃", "orderDelete": "刪除訂單", "parseOk": "已解析入籃，請逐項核對數量同價錢。", "parseUnmatched": "以下行解析唔到，請手動核對加入：", "parseNone": "解析唔到任何商品，請檢查文字格式（每行：商品名 ×數量）。", "needBasketWa": "購物籃係空，先加入商品先產生訊息。", "ordersEmpty": "未有 WhatsApp 訂單。", "waOrderGreeting": "你好，我想落單：", "waOrderTotal": "預計總額", "waPickupLabel": "取貨時間", "waCopied": "訊息已複製。", "shopSettings": "店舖與收據設定・積分規則", "shopName": "店名（收據顯示）", "shopAddr": "店舖地址（可選）", "shopPhone": "店舖電話（可選）", "pointsEvery": "每消費 HK$ 幾多賺 1 分", "pointValue": "1 分兌換 HK$ 幾多", "shopSave": "儲存店舖設定", "shopSaved": "店舖設定已儲存。", "aiTitle": "AI 銷售洞察引導（可選・預設唔用）", "aiSub": "收銀、庫存、會員、訂單核心唔用 AI，營業同客人資料唔會送出裝置。呢度只產生匿名匯總摘要（冇姓名、電話、逐單資料），由你逐次同意後自己決定貼唔貼去 AI 工具。程式唔會自動連線或傳送。", "aiProviders": "建議次序：① 本地優先（私隱最好，完全本機）：Ollama、LM Studio（自己電腦運行，唔上傳；要留意硬件同模型下載大小）。② 雲端免費額度（唔綁卡優先，額度以官方為準、申請前核實）：例如 Groq、OpenRouter 免費模型等。③ 付費供應商只作可選，費用自付、明示收費。最多配 5 個自帶 Key，Key 只存呢部裝置、匯出備份會剔除。", "aiConsent": "我明白摘要係匿名匯總，並同意自己貼去所選 AI 工具（逐次同意）", "aiSummaryBtn": "產生匿名匯總摘要", "aiCopySummary": "複製摘要", "aiKeyLabel": "自帶 AI Key 槽位（最多 5 個，只存本機）", "aiSaveKeys": "儲存 Key 槽位（只存本機）", "aiSaved": "Key 槽位已儲存喺本機，匯出備份會剔除。", "aiNeedConsent": "請先勾選逐次同意，先產生摘要。", "aiSummaryTitle": "匿名銷售匯總（冇個人資料）", "receiptWa": "經 WhatsApp 分享收據（自己撳）", "memberLabel": "會員", "pickupLabel": "預約取貨", "catalogNote": "商品目錄訊息：客人揀好回覆數量，店主貼返入程式解析。",
 sampleCatDrink:"飲品",sampleCatFood:"食品",sampleCatDaily:"日用品"},
 "zh-Hans":{appName:"街坊小店一站式",tagline:"收银找续・库存・会员・WhatsApp 下单・电子收据",modeSimple:"一般收银",modeAdv:"进阶管理",
 honestNotice:"诚实说明：这是辅助计算工具，不收款、不接八达通／PayMe／FPS 支付、不出正式发票，不取代会计系统。电子支付只是记录，收款请用回官方 App。",
-adDemo:"广告示范位（未接真广告）— 免费版预留，付费版无广告；长者／SEN 模式自动隐藏。",adClose:"关闭",
 products:"商品",productsSub:"点商品大按钮加入购物篮；范例商品可在进阶模式改名、改价、改分类和颜色。",
 manualItem:"＋ 自定义金额项目",speak:"🔊 朗读总额和找续",today:"每日结算（今日）",
 todaySub:"只计今日完成的交易；现金、折扣和找续分开列明，方便交班对数。",
@@ -652,7 +661,7 @@ advProducts:"商品库管理（新增／编辑／批量导入）",pName:"商品�
 pStock:"库存（留空＝不追踪）",pLow:"低存提示门槛",pSave:"储存商品",cancel:"取消",
 bulkLabel:"批量导入：每行「名称,价钱,分类,颜色,库存」（颜色和库存可留空）",bulkBtn:"批量加入商品",
 advReport:"报表（近 7 日・热卖・分类）",advHistory:"交易历史搜寻",histQ:"搜寻商品名、付款方式或日期（YYYY-MM-DD）",
-advSettings:"设置・PIN 锁・隐私",setElder:"长者／SEN 模式（特大字、隐藏广告）",setContrast:"高对比",setMotion:"减少动画",
+advSettings:"设置・PIN 锁・隐私",setElder:"长者／SEN 模式（特大字）",setContrast:"高对比",setMotion:"减少动画",
 setSpeak:"完成交易自动朗读找续",fontSize:"字体大小",fontNormal:"标准",fontLarge:"大",fontXLarge:"特大",
 pinLabel:"设置 PIN（4–8 位数字，锁进阶设置防误改；本机防误改，不是保安加密）",pinSet:"设置／更改 PIN",pinClear:"清除 PIN",lockNow:"立即锁定进阶",
 importLabel:"导入 JSON 备份（会覆盖现有资料）",wipe:"🗑 一键清除全部本机资料",
@@ -662,7 +671,7 @@ hold:"挂单",resume:"取回挂单",clearBasket:"清空篮",pay:"收款",
 paySub:"选付款方式（只记录）；现金就点客人给的钞票大按钮，或直接输入收了多少。",
 paidLabel:"客人给了（HK$）",exact:"刚刚好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收据（打印／复制）",
 receiptTitle:"收据（非正式发票）",print:"打印",copy:"复制文字",close:"关闭",
-footer:"街坊小店一站式 v2.0.1・离线可用・资料只存本机・不收款不接支付・收据非正式发票",
+footer:"街坊小店一站式 v2.0.2・离线可用・资料只存本机・不收款不接支付・收据非正式发票",
 all:"全部",uncat:"未分类",stock:"存",lowStock:"低存",outStock:"缺货",emptyBasket:"购物篮是空的，点左边商品加入。",
 subtotal:"小计",discount:"折扣",service:"服务费（加一）",total:"总额",change:"找续",shortBy:"不够钱，还差",
 enterPaid:"输入客人给了多少，或点钞票大按钮。",exactChange:"刚刚好，不用找续。",giveBack:"找给客人：",
@@ -681,11 +690,10 @@ wiped:"已清除，回复范例商品。",imported:"备份已导入。",importBa
 copied:"收据文字已复制。",manualName:"自定义项目",manualPrompt:"输入自定义项目金额（HK$）：",manualBad:"金额不对。",
 receiptNote:"此为购物记录，并非正式发票。本工具不收款、不接支付。",thankYou:"多谢惠顾！",
 paid:"收了",method:"付款方式",time:"时间",speakTotal:"总额",speakChange:"找续",speakShort:"不够钱，还差",
-"advInventory": "库存管理（入货・盘点・低存清单・CSV）", "invSub": "SKU／条码可手输入（不是扫描）；入货和盘点调整全部留记录。", "sku": "SKU／条码（手输入）", "costPrice": "成本价（HK$）", "supplier": "供应商", "stockValueCost": "库存价值（成本）", "stockValueRetail": "库存价值（零售）", "lowList": "低存清单", "receiveTitle": "入货登记", "receiveQty": "入货数量", "receiveCost": "每件成本（HK$，可留空）", "receiveBtn": "登记入货", "stocktakeTitle": "盘点调整（输入实点数量）", "countedQty": "实点数量", "stocktakeNote": "盘点备注（可留空）", "stocktakeBtn": "确认盘点调整", "stockMoves": "库存记录（最近 20 笔）", "exportStockCsv": "导出库存 CSV", "importStockCsv": "导入库存 CSV（按 SKU 或名称更新／新增）", "invSaved": "库存已更新并留记录。", "needProductQty": "请选商品和输入正确数量。", "moveReceive": "入货", "moveAdjust": "盘点调整", "moveSale": "售出扣减", "moveUndo": "取消交易还原", "blockOut": "缺货不许卖（关闭＝只警告）", "outStockBlocked": "这件商品已缺货，不可以加入购物篮。", "outStockWarn": "注意：这件商品库存不足。", "advMembers": "会员管理（积分・等级折扣・消费记录）", "membersSub": "会员资料只存本机。店主有责任先取得客人同意才记录电话等个人资料；不要记录身份证等敏感资料。", "memberName": "会员姓名／称呼", "memberPhone": "电话（可选，先取得同意）", "memberTier": "等级", "memberDiscountPct": "会员折扣 %", "memberBirthday": "生日月份（1–12，可选）", "memberNote": "备注（可选）", "memberSave": "储存会员", "memberSearch": "搜寻会员姓名或电话", "points": "积分", "memberSpent": "累计消费", "memberHistory": "消费记录", "exportMembersCsv": "导出会员 CSV", "memberSaved": "会员已储存。", "needMemberName": "请输入会员姓名／称呼。", "confirmDelMember": "确定删除这位会员？消费记录会保留但不再连结会员。", "memberDeleted": "会员已删除。", "exportWarn": "导出档案含客人个人资料，请妥善保管、不要随便传送。确定导出？", "selectMember": "会员（可选，自动套折扣和积分）", "noMember": "散客（不用会员）", "pointsRedeem": "用积分兑换折扣（分）", "pointsBalance": "积分结余", "pointsEarned": "这次赚积分", "pointsUsed": "这次用积分", "memberDiscount": "会员折扣", "pointsDiscount": "积分兑换折扣", "tierNormal": "普通", "tierSilver": "银卡", "tierGold": "金卡", "tierCustom": "自订", "membersEmpty": "没有会员，在上面新增第一位。", "memberHistoryEmpty": "这位会员没有消费记录。", "waTitle": "WhatsApp 下单（产生讯息・贴上订单解析・订单状态）", "waSub": "用购物篮产生下单讯息，经 wa.me 连结由你自己点传送；客人回复订单文字后，贴回来解析入篮。程式不会自动传送、不收集任何帐号密码。", "waPhone": "店铺 WhatsApp 电话（852 开头可省略）", "waGen": "用购物篮产生下单讯息", "waCopy": "复制讯息", "waOpen": "开启 WhatsApp 传送（自己点）", "waMsgLabel": "下单讯息（可编辑）", "waPasteLabel": "贴上客人订单文字，解析入篮", "waParse": "解析并建立订单", "waPickup": "预约取货时间（可选）", "waTerms": "请遵守 WhatsApp 官方条款：只联络同意接收讯息的客人，不要群发骚扰；这里不是自动化群发工具。", "orderNo": "订单编号", "orderStatus": "状态", "stPending": "待确认", "stConfirmed": "已确认", "stPicked": "已取货", "stCancelled": "已取消", "orderLoad": "载入购物篮", "orderDelete": "删除订单", "parseOk": "已解析入篮，请逐项核对数量和价钱。", "parseUnmatched": "以下行解析不到，请手动核对加入：", "parseNone": "解析不到任何商品，请检查文字格式（每行：商品名 ×数量）。", "needBasketWa": "购物篮是空，先加入商品才产生讯息。", "ordersEmpty": "没有 WhatsApp 订单。", "waOrderGreeting": "你好，我想下单：", "waOrderTotal": "预计总额", "waPickupLabel": "取货时间", "waCopied": "讯息已复制。", "shopSettings": "店铺与收据设置・积分规则", "shopName": "店名（收据显示）", "shopAddr": "店铺地址（可选）", "shopPhone": "店铺电话（可选）", "pointsEvery": "每消费 HK$ 多少赚 1 分", "pointValue": "1 分兑换 HK$ 多少", "shopSave": "储存店铺设置", "shopSaved": "店铺设置已储存。", "aiTitle": "AI 销售洞察引导（可选・预设不用）", "aiSub": "收银、库存、会员、订单核心不用 AI，营业和客人资料不会送出装置。这里只产生匿名汇总摘要（无姓名、电话、逐单资料），由你逐次同意后自己决定贴不贴去 AI 工具。程式不会自动连线或传送。", "aiProviders": "建议次序：① 本地优先（隐私最好，完全本机）：Ollama、LM Studio（自己电脑运行，不上传；留意硬件和模型下载大小）。② 云端免费额度（不绑卡优先，额度以官方为准、申请前核实）：例如 Groq、OpenRouter 免费模型等。③ 付费供应商只作可选，费用自付、明示收费。最多配 5 个自带 Key，Key 只存这部装置、导出备份会剔除。", "aiConsent": "我明白摘要是匿名汇总，并同意自己贴去所选 AI 工具（逐次同意）", "aiSummaryBtn": "产生匿名汇总摘要", "aiCopySummary": "复制摘要", "aiKeyLabel": "自带 AI Key 槽位（最多 5 个，只存本机）", "aiSaveKeys": "储存 Key 槽位（只存本机）", "aiSaved": "Key 槽位已储存在本机，导出备份会剔除。", "aiNeedConsent": "请先勾选逐次同意，才产生摘要。", "aiSummaryTitle": "匿名销售汇总（无个人资料）", "adFreeDemo": "付费去广告（示范开关，未收款）", "receiptWa": "经 WhatsApp 分享收据（自己点）", "memberLabel": "会员", "pickupLabel": "预约取货", "catalogNote": "商品目录讯息：客人选好回复数量，店主贴回程式解析。",
+"advInventory": "库存管理（入货・盘点・低存清单・CSV）", "invSub": "SKU／条码可手输入（不是扫描）；入货和盘点调整全部留记录。", "sku": "SKU／条码（手输入）", "costPrice": "成本价（HK$）", "supplier": "供应商", "stockValueCost": "库存价值（成本）", "stockValueRetail": "库存价值（零售）", "lowList": "低存清单", "receiveTitle": "入货登记", "receiveQty": "入货数量", "receiveCost": "每件成本（HK$，可留空）", "receiveBtn": "登记入货", "stocktakeTitle": "盘点调整（输入实点数量）", "countedQty": "实点数量", "stocktakeNote": "盘点备注（可留空）", "stocktakeBtn": "确认盘点调整", "stockMoves": "库存记录（最近 20 笔）", "exportStockCsv": "导出库存 CSV", "importStockCsv": "导入库存 CSV（按 SKU 或名称更新／新增）", "invSaved": "库存已更新并留记录。", "needProductQty": "请选商品和输入正确数量。", "moveReceive": "入货", "moveAdjust": "盘点调整", "moveSale": "售出扣减", "moveUndo": "取消交易还原", "blockOut": "缺货不许卖（关闭＝只警告）", "outStockBlocked": "这件商品已缺货，不可以加入购物篮。", "outStockWarn": "注意：这件商品库存不足。", "advMembers": "会员管理（积分・等级折扣・消费记录）", "membersSub": "会员资料只存本机。店主有责任先取得客人同意才记录电话等个人资料；不要记录身份证等敏感资料。", "memberName": "会员姓名／称呼", "memberPhone": "电话（可选，先取得同意）", "memberTier": "等级", "memberDiscountPct": "会员折扣 %", "memberBirthday": "生日月份（1–12，可选）", "memberNote": "备注（可选）", "memberSave": "储存会员", "memberSearch": "搜寻会员姓名或电话", "points": "积分", "memberSpent": "累计消费", "memberHistory": "消费记录", "exportMembersCsv": "导出会员 CSV", "memberSaved": "会员已储存。", "needMemberName": "请输入会员姓名／称呼。", "confirmDelMember": "确定删除这位会员？消费记录会保留但不再连结会员。", "memberDeleted": "会员已删除。", "exportWarn": "导出档案含客人个人资料，请妥善保管、不要随便传送。确定导出？", "selectMember": "会员（可选，自动套折扣和积分）", "noMember": "散客（不用会员）", "pointsRedeem": "用积分兑换折扣（分）", "pointsBalance": "积分结余", "pointsEarned": "这次赚积分", "pointsUsed": "这次用积分", "memberDiscount": "会员折扣", "pointsDiscount": "积分兑换折扣", "tierNormal": "普通", "tierSilver": "银卡", "tierGold": "金卡", "tierCustom": "自订", "membersEmpty": "没有会员，在上面新增第一位。", "memberHistoryEmpty": "这位会员没有消费记录。", "waTitle": "WhatsApp 下单（产生讯息・贴上订单解析・订单状态）", "waSub": "用购物篮产生下单讯息，经 wa.me 连结由你自己点传送；客人回复订单文字后，贴回来解析入篮。程式不会自动传送、不收集任何帐号密码。", "waPhone": "店铺 WhatsApp 电话（852 开头可省略）", "waGen": "用购物篮产生下单讯息", "waCopy": "复制讯息", "waOpen": "开启 WhatsApp 传送（自己点）", "waMsgLabel": "下单讯息（可编辑）", "waPasteLabel": "贴上客人订单文字，解析入篮", "waParse": "解析并建立订单", "waPickup": "预约取货时间（可选）", "waTerms": "请遵守 WhatsApp 官方条款：只联络同意接收讯息的客人，不要群发骚扰；这里不是自动化群发工具。", "orderNo": "订单编号", "orderStatus": "状态", "stPending": "待确认", "stConfirmed": "已确认", "stPicked": "已取货", "stCancelled": "已取消", "orderLoad": "载入购物篮", "orderDelete": "删除订单", "parseOk": "已解析入篮，请逐项核对数量和价钱。", "parseUnmatched": "以下行解析不到，请手动核对加入：", "parseNone": "解析不到任何商品，请检查文字格式（每行：商品名 ×数量）。", "needBasketWa": "购物篮是空，先加入商品才产生讯息。", "ordersEmpty": "没有 WhatsApp 订单。", "waOrderGreeting": "你好，我想下单：", "waOrderTotal": "预计总额", "waPickupLabel": "取货时间", "waCopied": "讯息已复制。", "shopSettings": "店铺与收据设置・积分规则", "shopName": "店名（收据显示）", "shopAddr": "店铺地址（可选）", "shopPhone": "店铺电话（可选）", "pointsEvery": "每消费 HK$ 多少赚 1 分", "pointValue": "1 分兑换 HK$ 多少", "shopSave": "储存店铺设置", "shopSaved": "店铺设置已储存。", "aiTitle": "AI 销售洞察引导（可选・预设不用）", "aiSub": "收银、库存、会员、订单核心不用 AI，营业和客人资料不会送出装置。这里只产生匿名汇总摘要（无姓名、电话、逐单资料），由你逐次同意后自己决定贴不贴去 AI 工具。程式不会自动连线或传送。", "aiProviders": "建议次序：① 本地优先（隐私最好，完全本机）：Ollama、LM Studio（自己电脑运行，不上传；留意硬件和模型下载大小）。② 云端免费额度（不绑卡优先，额度以官方为准、申请前核实）：例如 Groq、OpenRouter 免费模型等。③ 付费供应商只作可选，费用自付、明示收费。最多配 5 个自带 Key，Key 只存这部装置、导出备份会剔除。", "aiConsent": "我明白摘要是匿名汇总，并同意自己贴去所选 AI 工具（逐次同意）", "aiSummaryBtn": "产生匿名汇总摘要", "aiCopySummary": "复制摘要", "aiKeyLabel": "自带 AI Key 槽位（最多 5 个，只存本机）", "aiSaveKeys": "储存 Key 槽位（只存本机）", "aiSaved": "Key 槽位已储存在本机，导出备份会剔除。", "aiNeedConsent": "请先勾选逐次同意，才产生摘要。", "aiSummaryTitle": "匿名销售汇总（无个人资料）", "receiptWa": "经 WhatsApp 分享收据（自己点）", "memberLabel": "会员", "pickupLabel": "预约取货", "catalogNote": "商品目录讯息：客人选好回复数量，店主贴回程式解析。",
 sampleCatDrink:"饮品",sampleCatFood:"食品",sampleCatDaily:"日用品"},
 "en":{appName:"ShopTill HK One-Stop",tagline:"Cashier · inventory · members · WhatsApp orders · e-receipts",modeSimple:"Cashier",modeAdv:"Advanced",
 honestNotice:"Honest note: this is a calculation aid only. It does not take payment, does not connect to Octopus / PayMe / FPS, does not issue formal invoices, and does not replace accounting software. E-payment is recorded only — please collect with the official app.",
-adDemo:"Ad demo slot (no real ads connected) — reserved in the free version, none in paid; auto-hidden in Elder/SEN mode.",adClose:"Close",
 products:"Products",productsSub:"Tap a big product button to add it to the basket. Sample products can be renamed, repriced, recategorised and recoloured in Advanced mode.",
 manualItem:"+ Custom amount item",speak:"🔊 Read total & change aloud",today:"Daily settlement (today)",
 todaySub:"Counts today's completed sales only; cash, discounts and change are listed separately for shift handover.",
@@ -694,7 +702,7 @@ advProducts:"Product library (add / edit / bulk import)",pName:"Product name",pP
 pStock:"Stock (blank = not tracked)",pLow:"Low-stock threshold",pSave:"Save product",cancel:"Cancel",
 bulkLabel:"Bulk import: one per line “name,price,category,colour,stock” (colour and stock optional)",bulkBtn:"Bulk add products",
 advReport:"Reports (last 7 days · top sellers · categories)",advHistory:"Sales history search",histQ:"Search product name, payment method or date (YYYY-MM-DD)",
-advSettings:"Settings · PIN lock · Privacy",setElder:"Elder / SEN mode (extra-large text, hide ads)",setContrast:"High contrast",setMotion:"Reduce motion",
+advSettings:"Settings · PIN lock · Privacy",setElder:"Elder / SEN mode (extra-large text)",setContrast:"High contrast",setMotion:"Reduce motion",
 setSpeak:"Read change aloud after each sale",fontSize:"Font size",fontNormal:"Standard",fontLarge:"Large",fontXLarge:"Extra large",
 pinLabel:"Set PIN (4–8 digits, locks Advanced settings against accidental changes; on-device guard, not security encryption)",pinSet:"Set / change PIN",pinClear:"Clear PIN",lockNow:"Lock Advanced now",
 importLabel:"Import JSON backup (overwrites current data)",wipe:"🗑 Erase all on-device data",
@@ -704,7 +712,7 @@ hold:"Hold order",resume:"Recall held order",clearBasket:"Clear basket",pay:"Pay
 paySub:"Choose a payment method (recorded only). For cash, tap the banknote buttons the customer handed over, or type the amount received.",
 paidLabel:"Customer paid (HK$)",exact:"Exact amount",paidClear:"Clear payment",checkout:"✓ Complete sale",receipt:"Receipt (print / copy)",
 receiptTitle:"Receipt (not a formal invoice)",print:"Print",copy:"Copy text",close:"Close",
-footer:"ShopTill HK One-Stop v2.0.1 · Works offline · Data stays on device · No payment processing · Receipt is not a formal invoice",
+footer:"ShopTill HK One-Stop v2.0.2 · Works offline · Data stays on device · No payment processing · Receipt is not a formal invoice",
 all:"All",uncat:"Uncategorised",stock:"Stock",lowStock:"Low",outStock:"Out of stock",emptyBasket:"Basket is empty — tap a product to add it.",
 subtotal:"Subtotal",discount:"Discount",service:"Service charge (10%)",total:"Total",change:"Change",shortBy:"Not enough — short by",
 enterPaid:"Enter how much the customer paid, or tap the banknote buttons.",exactChange:"Exact amount — no change needed.",giveBack:"Give back:",
@@ -723,7 +731,7 @@ wiped:"Erased — sample products restored.",imported:"Backup imported.",importB
 copied:"Receipt text copied.",manualName:"Custom item",manualPrompt:"Enter custom item amount (HK$):",manualBad:"Invalid amount.",
 receiptNote:"This is a shopping record, not a formal invoice. This tool does not take payment.",thankYou:"Thank you!",
 paid:"Paid",method:"Payment method",time:"Time",speakTotal:"Total",speakChange:"Change",speakShort:"Not enough, short by",
-"advInventory": "Inventory (receiving · stocktake · low-stock list · CSV)", "invSub": "SKU/barcode is typed by hand (no scanning); receiving and stocktake adjustments are all logged.", "sku": "SKU / barcode (typed)", "costPrice": "Cost price (HK$)", "supplier": "Supplier", "stockValueCost": "Stock value (cost)", "stockValueRetail": "Stock value (retail)", "lowList": "Low-stock list", "receiveTitle": "Record stock received", "receiveQty": "Quantity received", "receiveCost": "Unit cost (HK$, optional)", "receiveBtn": "Record receiving", "stocktakeTitle": "Stocktake (enter counted quantity)", "countedQty": "Counted quantity", "stocktakeNote": "Stocktake note (optional)", "stocktakeBtn": "Confirm stocktake adjustment", "stockMoves": "Stock movements (latest 20)", "exportStockCsv": "Export stock CSV", "importStockCsv": "Import stock CSV (update/add by SKU or name)", "invSaved": "Stock updated and logged.", "needProductQty": "Please choose a product and enter a valid quantity.", "moveReceive": "Received", "moveAdjust": "Stocktake adjustment", "moveSale": "Sold", "moveUndo": "Sale cancelled, restored", "blockOut": "Block selling out-of-stock items (off = warn only)", "outStockBlocked": "This item is out of stock and cannot be added.", "outStockWarn": "Note: this item has insufficient stock.", "advMembers": "Members (points · tier discounts · purchase history)", "membersSub": "Member data stays on this device. The shop owner must get the customer's consent before recording phone numbers or other personal data; never record ID numbers or other sensitive data.", "memberName": "Member name / nickname", "memberPhone": "Phone (optional, with consent)", "memberTier": "Tier", "memberDiscountPct": "Member discount %", "memberBirthday": "Birthday month (1–12, optional)", "memberNote": "Note (optional)", "memberSave": "Save member", "memberSearch": "Search member name or phone", "points": "Points", "memberSpent": "Total spent", "memberHistory": "Purchases", "exportMembersCsv": "Export members CSV", "memberSaved": "Member saved.", "needMemberName": "Please enter a member name.", "confirmDelMember": "Delete this member? Sales records are kept but unlinked.", "memberDeleted": "Member deleted.", "exportWarn": "The export contains customer personal data. Store it safely and do not share it casually. Export anyway?", "selectMember": "Member (optional — discount & points applied automatically)", "noMember": "Walk-in (no member)", "pointsRedeem": "Redeem points for discount (points)", "pointsBalance": "Points balance", "pointsEarned": "Points earned", "pointsUsed": "Points used", "memberDiscount": "Member discount", "pointsDiscount": "Points discount", "tierNormal": "Regular", "tierSilver": "Silver", "tierGold": "Gold", "tierCustom": "Custom", "membersEmpty": "No members yet — add the first one above.", "memberHistoryEmpty": "This member has no purchases yet.", "waTitle": "WhatsApp ordering (message builder · paste-to-parse · order status)", "waSub": "Build an order message from the basket and send it yourself via a wa.me link. Paste the customer's order text back to parse it into the basket. Nothing is sent automatically and no account passwords are collected.", "waPhone": "Shop WhatsApp number (852 prefix optional)", "waGen": "Build order message from basket", "waCopy": "Copy message", "waOpen": "Open WhatsApp to send (you tap send)", "waMsgLabel": "Order message (editable)", "waPasteLabel": "Paste the customer's order text to parse into the basket", "waParse": "Parse and create order", "waPickup": "Pickup time (optional)", "waTerms": "Follow WhatsApp's official terms: only message customers who agreed to be contacted; no bulk spam. This is not an automated bulk-messaging tool.", "orderNo": "Order no.", "orderStatus": "Status", "stPending": "Pending", "stConfirmed": "Confirmed", "stPicked": "Picked up", "stCancelled": "Cancelled", "orderLoad": "Load into basket", "orderDelete": "Delete order", "parseOk": "Parsed into the basket — please check each quantity and price.", "parseUnmatched": "These lines could not be parsed — please check and add manually:", "parseNone": "No products could be parsed. Check the format (one per line: product name ×qty).", "needBasketWa": "Basket is empty — add products before building a message.", "ordersEmpty": "No WhatsApp orders yet.", "waOrderGreeting": "Hello, I would like to order:", "waOrderTotal": "Estimated total", "waPickupLabel": "Pickup time", "waCopied": "Message copied.", "shopSettings": "Shop & receipt settings · points rules", "shopName": "Shop name (shown on receipt)", "shopAddr": "Shop address (optional)", "shopPhone": "Shop phone (optional)", "pointsEvery": "Spend HK$ ___ to earn 1 point", "pointValue": "1 point = HK$ ___ discount", "shopSave": "Save shop settings", "shopSaved": "Shop settings saved.", "aiTitle": "AI sales-insight guide (optional · off by default)", "aiSub": "Cashier, inventory, members and orders do not use AI, and business/customer data never leaves this device. This only builds an anonymised summary (no names, phones or individual sales) for you to paste into an AI tool yourself, each time with your consent. Nothing connects or sends automatically.", "aiProviders": "Recommended order: 1) Local first (best privacy, fully on-device): Ollama, LM Studio (runs on your own computer, nothing uploaded; mind hardware and model download size). 2) Cloud free tiers (no-card first; quotas per official sites — verify before signing up), e.g. Groq, OpenRouter free models. 3) Paid providers are optional only, at your own cost with charges stated. Up to 5 bring-your-own keys; keys stay on this device and are stripped from exports.", "aiConsent": "I understand the summary is anonymised and I agree to paste it into my chosen AI tool myself (consent each time)", "aiSummaryBtn": "Generate anonymised summary", "aiCopySummary": "Copy summary", "aiKeyLabel": "Bring-your-own AI key slots (max 5, on-device only)", "aiSaveKeys": "Save key slots (on-device only)", "aiSaved": "Key slots saved on this device; exports strip them.", "aiNeedConsent": "Please tick the per-use consent first.", "aiSummaryTitle": "Anonymised sales summary (no personal data)", "adFreeDemo": "Paid ad-free (demo toggle, no payment taken)", "receiptWa": "Share receipt via WhatsApp (you tap send)", "memberLabel": "Member", "pickupLabel": "Pickup", "catalogNote": "Catalogue message: the customer replies with quantities; the owner pastes it back to parse.",
+"advInventory": "Inventory (receiving · stocktake · low-stock list · CSV)", "invSub": "SKU/barcode is typed by hand (no scanning); receiving and stocktake adjustments are all logged.", "sku": "SKU / barcode (typed)", "costPrice": "Cost price (HK$)", "supplier": "Supplier", "stockValueCost": "Stock value (cost)", "stockValueRetail": "Stock value (retail)", "lowList": "Low-stock list", "receiveTitle": "Record stock received", "receiveQty": "Quantity received", "receiveCost": "Unit cost (HK$, optional)", "receiveBtn": "Record receiving", "stocktakeTitle": "Stocktake (enter counted quantity)", "countedQty": "Counted quantity", "stocktakeNote": "Stocktake note (optional)", "stocktakeBtn": "Confirm stocktake adjustment", "stockMoves": "Stock movements (latest 20)", "exportStockCsv": "Export stock CSV", "importStockCsv": "Import stock CSV (update/add by SKU or name)", "invSaved": "Stock updated and logged.", "needProductQty": "Please choose a product and enter a valid quantity.", "moveReceive": "Received", "moveAdjust": "Stocktake adjustment", "moveSale": "Sold", "moveUndo": "Sale cancelled, restored", "blockOut": "Block selling out-of-stock items (off = warn only)", "outStockBlocked": "This item is out of stock and cannot be added.", "outStockWarn": "Note: this item has insufficient stock.", "advMembers": "Members (points · tier discounts · purchase history)", "membersSub": "Member data stays on this device. The shop owner must get the customer's consent before recording phone numbers or other personal data; never record ID numbers or other sensitive data.", "memberName": "Member name / nickname", "memberPhone": "Phone (optional, with consent)", "memberTier": "Tier", "memberDiscountPct": "Member discount %", "memberBirthday": "Birthday month (1–12, optional)", "memberNote": "Note (optional)", "memberSave": "Save member", "memberSearch": "Search member name or phone", "points": "Points", "memberSpent": "Total spent", "memberHistory": "Purchases", "exportMembersCsv": "Export members CSV", "memberSaved": "Member saved.", "needMemberName": "Please enter a member name.", "confirmDelMember": "Delete this member? Sales records are kept but unlinked.", "memberDeleted": "Member deleted.", "exportWarn": "The export contains customer personal data. Store it safely and do not share it casually. Export anyway?", "selectMember": "Member (optional — discount & points applied automatically)", "noMember": "Walk-in (no member)", "pointsRedeem": "Redeem points for discount (points)", "pointsBalance": "Points balance", "pointsEarned": "Points earned", "pointsUsed": "Points used", "memberDiscount": "Member discount", "pointsDiscount": "Points discount", "tierNormal": "Regular", "tierSilver": "Silver", "tierGold": "Gold", "tierCustom": "Custom", "membersEmpty": "No members yet — add the first one above.", "memberHistoryEmpty": "This member has no purchases yet.", "waTitle": "WhatsApp ordering (message builder · paste-to-parse · order status)", "waSub": "Build an order message from the basket and send it yourself via a wa.me link. Paste the customer's order text back to parse it into the basket. Nothing is sent automatically and no account passwords are collected.", "waPhone": "Shop WhatsApp number (852 prefix optional)", "waGen": "Build order message from basket", "waCopy": "Copy message", "waOpen": "Open WhatsApp to send (you tap send)", "waMsgLabel": "Order message (editable)", "waPasteLabel": "Paste the customer's order text to parse into the basket", "waParse": "Parse and create order", "waPickup": "Pickup time (optional)", "waTerms": "Follow WhatsApp's official terms: only message customers who agreed to be contacted; no bulk spam. This is not an automated bulk-messaging tool.", "orderNo": "Order no.", "orderStatus": "Status", "stPending": "Pending", "stConfirmed": "Confirmed", "stPicked": "Picked up", "stCancelled": "Cancelled", "orderLoad": "Load into basket", "orderDelete": "Delete order", "parseOk": "Parsed into the basket — please check each quantity and price.", "parseUnmatched": "These lines could not be parsed — please check and add manually:", "parseNone": "No products could be parsed. Check the format (one per line: product name ×qty).", "needBasketWa": "Basket is empty — add products before building a message.", "ordersEmpty": "No WhatsApp orders yet.", "waOrderGreeting": "Hello, I would like to order:", "waOrderTotal": "Estimated total", "waPickupLabel": "Pickup time", "waCopied": "Message copied.", "shopSettings": "Shop & receipt settings · points rules", "shopName": "Shop name (shown on receipt)", "shopAddr": "Shop address (optional)", "shopPhone": "Shop phone (optional)", "pointsEvery": "Spend HK$ ___ to earn 1 point", "pointValue": "1 point = HK$ ___ discount", "shopSave": "Save shop settings", "shopSaved": "Shop settings saved.", "aiTitle": "AI sales-insight guide (optional · off by default)", "aiSub": "Cashier, inventory, members and orders do not use AI, and business/customer data never leaves this device. This only builds an anonymised summary (no names, phones or individual sales) for you to paste into an AI tool yourself, each time with your consent. Nothing connects or sends automatically.", "aiProviders": "Recommended order: 1) Local first (best privacy, fully on-device): Ollama, LM Studio (runs on your own computer, nothing uploaded; mind hardware and model download size). 2) Cloud free tiers (no-card first; quotas per official sites — verify before signing up), e.g. Groq, OpenRouter free models. 3) Paid providers are optional only, at your own cost with charges stated. Up to 5 bring-your-own keys; keys stay on this device and are stripped from exports.", "aiConsent": "I understand the summary is anonymised and I agree to paste it into my chosen AI tool myself (consent each time)", "aiSummaryBtn": "Generate anonymised summary", "aiCopySummary": "Copy summary", "aiKeyLabel": "Bring-your-own AI key slots (max 5, on-device only)", "aiSaveKeys": "Save key slots (on-device only)", "aiSaved": "Key slots saved on this device; exports strip them.", "aiNeedConsent": "Please tick the per-use consent first.", "aiSummaryTitle": "Anonymised sales summary (no personal data)", "receiptWa": "Share receipt via WhatsApp (you tap send)", "memberLabel": "Member", "pickupLabel": "Pickup", "catalogNote": "Catalogue message: the customer replies with quantities; the owner pastes it back to parse.",
 sampleCatDrink:"Drinks",sampleCatFood:"Food",sampleCatDaily:"Daily goods"}};
 
 const LS_KEY="smallShopCashier.v1";
@@ -742,11 +750,12 @@ function sampleProducts(){const t=I18N[state?.lang||"zh-Hant"]||I18N["zh-Hant"];
    {id:uid(),name:"紙巾",priceCents:500,cat:t.sampleCatDaily,color:"#7d8a99",stock:40,low:8},
    {id:uid(),name:"膠袋",priceCents:100,cat:t.sampleCatDaily,color:"#5d8a66",stock:null,low:5}];}
 let state=null;
-function defaultState(){return {lang:"zh-Hant",mode:"simple",font:"normal",contrast:false,motion:false,elder:false,speakAuto:false,adClosed:false,pinHash:null,products:[],sales:[],members:[],orders:[],stockMoves:[],shop:{name:"",address:"",phone:"",waPhone:""},settings:{pointsEveryCents:1000,pointValueCents:10,blockOutOfStock:false,adFreeDemo:false},seq:1,cat:"__all"};}
+function defaultState(){return {lang:"zh-Hant",mode:"simple",font:"normal",contrast:false,motion:false,elder:false,speakAuto:false,pinHash:null,products:[],sales:[],members:[],orders:[],stockMoves:[],shop:{name:"",address:"",phone:"",waPhone:""},settings:{pointsEveryCents:1000,pointValueCents:10,blockOutOfStock:false},seq:1,cat:"__all"};}
 function load(){try{const raw=localStorage.getItem(LS_KEY);const parsed=raw?JSON.parse(raw):null;
     state=parsed?{...defaultState(),...parsed}:defaultState();
     const mig=migrateBackup({products:state.products||[],sales:state.sales||[],members:state.members,orders:state.orders,stockMoves:state.stockMoves,shop:state.shop,settings:state.settings,seq:state.seq});
     if(mig){state.products=mig.products;state.members=mig.members;state.orders=mig.orders;state.stockMoves=mig.stockMoves;state.shop=mig.shop;state.settings=mig.settings;state.seq=mig.seq;}
+    delete state.adClosed;
   }catch(e){state=defaultState();}
   if(!state.products||!state.products.length)state.products=sampleProducts();}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
@@ -774,7 +783,6 @@ function applySettings(){
   $("modeSimple").setAttribute("aria-pressed",state.mode==="simple");
   $("modeAdv").setAttribute("aria-pressed",state.mode==="adv");
   $("advArea").hidden=state.mode!=="adv";
-  $("adSlot").style.display=(state.adClosed||state.elder||(state.settings&&state.settings.adFreeDemo))?"none":"flex";
   $("setElder").checked=state.elder;$("setContrast").checked=state.contrast;
   $("setMotion").checked=state.motion;$("setSpeak").checked=state.speakAuto;
   $("fontSel").value=state.font;
@@ -1009,7 +1017,6 @@ function renderShopSettings(){
   fillIfIdle("pointsEvery",(state.settings.pointsEveryCents/100).toString());
   fillIfIdle("pointValue",(state.settings.pointValueCents/100).toString());
   $("setBlockOut").checked=!!state.settings.blockOutOfStock;
-  $("setAdFree").checked=!!state.settings.adFreeDemo;
 }
 const AI_KEY_LS="shopTill.aiKeys.v1";
 function renderAiSlots(){
@@ -1029,7 +1036,6 @@ function bind(){
       if(pinHash(pin)!==state.pinHash){toast(t("pinWrong"));return;}advUnlocked=true;}
     state.mode="adv";save();renderAll();};
   $("langSel").onchange=e=>{state.lang=e.target.value;save();renderAll();};
-  $("adClose").onclick=()=>{state.adClosed=true;save();applySettings();};
   $("manualBtn").onclick=()=>{const v=prompt(t("manualPrompt"));if(v===null)return;const c=parseMoneyToCents(v);
     if(c===null||c<=0){toast(t("manualBad"));return;}
     basket.push({id:"manual-"+uid(),name:t("manualName"),priceCents:c,cat:"",qty:1});renderAll();};
@@ -1146,10 +1152,8 @@ function bind(){
     state.settings.pointsEveryCents=Math.max(0,parseMoneyToCents($("pointsEvery").value)||0);
     state.settings.pointValueCents=Math.max(0,parseMoneyToCents($("pointValue").value)||0);
     state.settings.blockOutOfStock=$("setBlockOut").checked;
-    state.settings.adFreeDemo=$("setAdFree").checked;
     save();renderAll();toast(t("shopSaved"));};
   $("setBlockOut").onchange=e=>{state.settings.blockOutOfStock=e.target.checked;save();};
-  $("setAdFree").onchange=e=>{state.settings.adFreeDemo=e.target.checked;save();applySettings();};
   $("waGenBtn").onclick=()=>{if(!basket.length){toast(t("needBasketWa"));return;}
     const tt=totals();
     $("waMsg").value=buildOrderMessage({shopName:state.shop.name,items:basket,totalCents:tt.total,
@@ -1189,7 +1193,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){/* single
 <!-- update-check:start -->
 <script>
 (function(){try{
-var CUR="2.0.1",REPO="matthewksc1219/mini-pos-change",REMOTE=1;
+var CUR="2.0.2",REPO="matthewksc1219/mini-pos-change",REMOTE=1;
 var K="uc2_"+REPO.replace(/\W/g,"_");
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(K+k);localStorage.setItem(K+k,v)}catch(e){return null}}
 function lang(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/lang|locale|language/i.test(k)){var v=localStorage.getItem(k)||"";if(/en/i.test(v))return"en";if(/hans|zh-cn|sc/i.test(v))return"zh-Hans";if(/hant|zh/i.test(v))return"zh-Hant"}}}catch(e){}
