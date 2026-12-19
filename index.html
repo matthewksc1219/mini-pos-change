@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小商戶收銀找續 ShopTill HK</title>
+<meta name="description" content="香港小商戶大字收銀找續工具：商品大掣、港幣面額拆解、每日結算、庫存提示。資料只存本機，唔收款、唔接支付。">
+<link rel="icon" href="assets/favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#f4f1ea; --surface:#ffffff; --surface2:#faf7f0; --text:#22302a; --muted:#5d6d64;
+  --accent:#0e6b4f; --accent-ink:#ffffff; --warm:#e8862e; --danger:#b3261e; --ok:#0e6b4f;
+  --border:#ddd5c6; --radius:18px; --fs:17px; --shadow:0 2px 10px rgba(34,48,42,.08);
+}
+html[data-font="large"]{--fs:20px}
+html[data-font="xlarge"]{--fs:24px}
+html[data-contrast="high"]{--bg:#ffffff;--surface:#ffffff;--surface2:#ffffff;--text:#000000;--muted:#222222;--accent:#004d33;--warm:#9a4a00;--border:#000000;--danger:#8f0000;--shadow:none}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;font-family:"PingFang HK","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+html[data-motion="reduce"] *{transition:none!important;animation:none!important}
+button{font:inherit;cursor:pointer;border-radius:14px;border:2px solid var(--border);background:var(--surface);color:var(--text);min-height:56px;padding:.55em 1em;transition:transform .08s,background .15s}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+input,select,textarea{font:inherit;border:2px solid var(--border);border-radius:12px;padding:.55em .7em;background:var(--surface);color:var(--text);width:100%}
+label{font-weight:600;display:block;margin:.7em 0 .3em}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 20px 64px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:10px 2px 18px}
+.brand{display:flex;gap:14px;align-items:center}
+.brand .logo{width:58px;height:58px;border-radius:16px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:1.7rem;font-weight:800}
+.brand h1{margin:0;font-size:1.55rem;line-height:1.2}
+.brand p{margin:.15em 0 0;color:var(--muted);font-size:.92rem}
+.topbtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:2px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-radius:0;min-height:52px;padding:.5em 1.1em;font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+select.lang{width:auto;min-height:52px;font-weight:700}
+.notice{background:var(--surface2);border:2px dashed var(--warm);border-radius:var(--radius);padding:14px 18px;margin:0 0 20px;font-size:.98rem}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:24px}
+.card h2{margin:0 0 6px;font-size:1.3rem}
+.card .sub{color:var(--muted);margin:0 0 16px;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.chip{min-height:48px;padding:.4em 1.1em;border-radius:999px;font-weight:700}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:16px}
+.prod{min-height:118px;text-align:left;display:flex;flex-direction:column;gap:4px;padding:16px;border-top:10px solid var(--pc,#0e6b4f);position:relative}
+.prod .nm{font-weight:800;font-size:1.12rem;line-height:1.3}
+.prod .pr{font-size:1.25rem;font-weight:800;color:var(--accent)}
+html[data-contrast="high"] .prod .pr{color:var(--text)}
+.prod .meta{color:var(--muted);font-size:.85rem}
+.prod .low{color:var(--danger);font-weight:800}
+.prod .qtybadge{position:absolute;top:10px;right:10px;background:var(--warm);color:#fff;border-radius:999px;min-width:34px;height:34px;display:grid;place-items:center;font-weight:800;padding:0 8px}
+.basketrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.basketrow .grow{flex:1;min-width:0}
+.basketrow .nm{font-weight:700}
+.basketrow .unit{color:var(--muted);font-size:.9rem}
+.qtyctl{display:flex;align-items:center;gap:8px}
+.qtyctl button{min-width:52px;min-height:52px;font-size:1.3rem;font-weight:800;padding:0}
+.qtyctl .q{min-width:2ch;text-align:center;font-weight:800;font-size:1.15rem}
+.lineamt{font-weight:800;min-width:5.5ch;text-align:right}
+.totals{margin-top:16px;font-size:1.05rem}
+.totals .row{display:flex;justify-content:space-between;padding:6px 0}
+.totals .grand{font-size:1.9rem;font-weight:900;border-top:3px solid var(--border);padding-top:12px;margin-top:8px}
+.paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px;margin:14px 0}
+.paybtn{min-height:72px;font-weight:800;font-size:1.15rem}
+.paybtn small{display:block;font-weight:600;color:var(--muted);font-size:.8rem}
+.methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px;margin:12px 0}
+.method[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.biginput{font-size:1.7rem;font-weight:800;text-align:right;padding:.4em .6em}
+.changebox{border-radius:var(--radius);padding:18px;margin:16px 0;background:var(--surface2);border:2px solid var(--border)}
+.changebox.ok{border-color:var(--ok)}
+.changebox.short{border-color:var(--danger);background:#fdf0ef}
+html[data-contrast="high"] .changebox.short{background:#fff}
+.changeamt{font-size:2.4rem;font-weight:900;line-height:1.15}
+.denom{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.note{min-width:86px;text-align:center;padding:10px 8px;border-radius:12px;font-weight:800;border:2px solid var(--border);background:var(--surface)}
+.note small{display:block;color:var(--muted);font-weight:600}
+.note.coin{border-radius:999px;min-width:74px;background:#fdf6e0}
+html[data-contrast="high"] .note.coin{background:#fff}
+.btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.btnrow button{flex:1 1 150px;font-weight:800}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:1.2rem;min-height:68px}
+.warmbtn{background:var(--warm);color:#fff;border-color:var(--warm)}
+.dangerbtn{color:var(--danger);border-color:var(--danger)}
+details{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:6px 22px;margin-bottom:18px;box-shadow:var(--shadow)}
+summary{cursor:pointer;font-weight:800;font-size:1.15rem;padding:16px 0;min-height:56px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 18px}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:.9rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px;margin:14px 0}
+.kpi{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px}
+.kpi .v{font-size:1.7rem;font-weight:900}
+.kpi .k{color:var(--muted);font-size:.92rem}
+.adslot{border:2px dashed var(--border);border-radius:var(--radius);padding:16px 20px;margin:0 0 24px;display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--surface2);color:var(--muted)}
+.adslot button{min-height:48px}
+.switchrow{display:flex;flex-wrap:wrap;gap:12px 26px;margin:12px 0}
+.switchrow label{display:flex;gap:10px;align-items:center;margin:0;font-weight:600;cursor:pointer;min-height:48px}
+.switchrow input{width:28px;height:28px;accent-color:var(--accent)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+dialog{border:2px solid var(--border);border-radius:20px;padding:26px;max-width:min(560px,92vw);background:var(--surface);color:var(--text)}
+dialog::backdrop{background:rgba(20,30,25,.5)}
+#receiptText{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px}
+footer{color:var(--muted);text-align:center;padding:10px 20px 40px;font-size:.92rem}
+.empty{color:var(--muted);padding:18px 0;text-align:center}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:14px 24px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);z-index:50;max-width:92vw;text-align:center}
+@media print{
+  body *{visibility:hidden}
+  #receiptPrint,#receiptPrint *{visibility:visible}
+  #receiptPrint{position:absolute;inset:0;padding:24px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">$</div>
+    <div>
+      <h1 data-i18n="appName">小商戶收銀找續</h1>
+      <p data-i18n="tagline">大字大掣・港幣找續拆解・資料只存本機</p>
+    </div>
+  </div>
+  <div class="topbtns">
+    <div class="seg" role="group" aria-label="mode">
+      <button id="modeSimple" aria-pressed="true" data-i18n="modeSimple">一般收銀</button>
+      <button id="modeAdv" aria-pressed="false" data-i18n="modeAdv">進階管理</button>
+    </div>
+    <select class="lang" id="langSel" aria-label="Language / 語言">
+      <option value="zh-Hant">繁體中文</option>
+      <option value="zh-Hans">简体中文</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+</header>
+
+<p class="notice" data-i18n="honestNotice">誠實說明：呢個係輔助計算工具，唔收款、唔接八達通／PayMe／FPS 支付、唔出正式發票，唔取代會計系統。電子支付只係記錄，收款請用返官方 App。</p>
+
+<div class="adslot" id="adSlot">
+  <span data-i18n="adDemo">廣告示範位（未接真廣告）— 免費版預留，付費版冇廣告；長者／SEN 模式自動隱藏。</span>
+  <button id="adClose" data-i18n="adClose">關閉</button>
+</div>
+
+<div class="grid">
+  <main>
+    <section class="card" aria-labelledby="hProducts">
+      <h2 id="hProducts" data-i18n="products">商品</h2>
+      <p class="sub" data-i18n="productsSub">撳商品大掣加入購物籃；範例商品可以喺進階模式改名、改價、改分類同顏色。</p>
+      <div class="chips" id="catChips" role="group" aria-label="category"></div>
+      <div class="products" id="productGrid"></div>
+      <div class="btnrow">
+        <button id="manualBtn" data-i18n="manualItem">＋ 自訂金額項目</button>
+        <button id="speakBtn" data-i18n="speak">🔊 朗讀總額同找續</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="hToday">
+      <h2 id="hToday" data-i18n="today">每日結算（今日）</h2>
+      <p class="sub" data-i18n="todaySub">只計今日完成嘅交易；現金、折扣同找續分開列明，方便交更對數。</p>
+      <div class="kpis" id="todayKpis"></div>
+      <div id="lowStockBox"></div>
+      <div class="btnrow">
+        <button id="undoSaleBtn" data-i18n="undoSale">↩ 取消上一單</button>
+        <button id="exportCsvBtn" data-i18n="exportCsv">匯出 CSV</button>
+        <button id="exportJsonBtn" data-i18n="exportJson">備份 JSON</button>
+      </div>
+    </section>
+
+    <div id="advArea" hidden>
+      <details open>
+        <summary data-i18n="advProducts">商品庫管理（新增／編輯／批量匯入）</summary>
+        <div class="formgrid">
+          <div><label for="pName" data-i18n="pName">商品名稱</label><input id="pName" maxlength="40"></div>
+          <div><label for="pPrice" data-i18n="pPrice">價錢（HK$）</label><input id="pPrice" inputmode="decimal" placeholder="12.5"></div>
+          <div><label for="pCat" data-i18n="pCat">分類</label><input id="pCat" maxlength="20"></div>
+          <div><label for="pColor" data-i18n="pColor">顏色</label><input id="pColor" type="color" value="#0e6b4f" style="min-height:56px"></div>
+          <div><label for="pStock" data-i18n="pStock">庫存（留空＝唔追蹤）</label><input id="pStock" inputmode="numeric" placeholder="20"></div>
+          <div><label for="pLow" data-i18n="pLow">低存提示門檻</label><input id="pLow" inputmode="numeric" value="5"></div>
+        </div>
+        <input type="hidden" id="pEditId">
+        <div class="btnrow">
+          <button id="pSave" class="warmbtn" data-i18n="pSave">儲存商品</button>
+          <button id="pCancelEdit" data-i18n="cancel">取消</button>
+        </div>
+        <label for="bulkText" data-i18n="bulkLabel">批量匯入：每行「名稱,價錢,分類,顏色,庫存」（顏色同庫存可留空）</label>
+        <textarea id="bulkText" rows="4" placeholder="凍檸茶,18,飲品,#e8862e,30"></textarea>
+        <div class="btnrow"><button id="bulkBtn" data-i18n="bulkBtn">批量加入商品</button></div>
+        <div id="productTable"></div>
+      </details>
+
+      <details>
+        <summary data-i18n="advReport">報表（近 7 日・熱賣・分類）</summary>
+        <div id="reportBox"></div>
+      </details>
+
+      <details>
+        <summary data-i18n="advHistory">交易歷史搜尋</summary>
+        <label for="histQ" data-i18n="histQ">搜尋商品名、付款方式或日期（YYYY-MM-DD）</label>
+        <input id="histQ" type="search">
+        <div id="historyBox"></div>
+      </details>
+
+      <details>
+        <summary data-i18n="advSettings">設定・PIN 鎖・私隱</summary>
+        <div class="switchrow">
+          <label><input type="checkbox" id="setElder"> <span data-i18n="setElder">長者／SEN 模式（特大字、隱藏廣告）</span></label>
+          <label><input type="checkbox" id="setContrast"> <span data-i18n="setContrast">高對比</span></label>
+          <label><input type="checkbox" id="setMotion"> <span data-i18n="setMotion">減少動畫</span></label>
+          <label><input type="checkbox" id="setSpeak"> <span data-i18n="setSpeak">完成交易自動朗讀找續</span></label>
+        </div>
+        <label for="fontSel" data-i18n="fontSize">字體大小</label>
+        <select id="fontSel">
+          <option value="normal" data-i18n="fontNormal">標準</option>
+          <option value="large" data-i18n="fontLarge">大</option>
+          <option value="xlarge" data-i18n="fontXLarge">特大</option>
+        </select>
+        <label for="pinInput" data-i18n="pinLabel">設定 PIN（4–8 位數字，鎖進階設定防誤改；本機防誤改，唔係保安加密）</label>
+        <input id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off">
+        <div class="btnrow">
+          <button id="pinSetBtn" data-i18n="pinSet">設定／更改 PIN</button>
+          <button id="pinClearBtn" data-i18n="pinClear">清除 PIN</button>
+          <button id="lockNowBtn" data-i18n="lockNow">立即鎖定進階</button>
+        </div>
+        <label for="importFile" data-i18n="importLabel">匯入 JSON 備份（會覆蓋現有資料）</label>
+        <input id="importFile" type="file" accept="application/json">
+        <div class="btnrow">
+          <button id="wipeBtn" class="dangerbtn" data-i18n="wipe">🗑 一鍵清除全部本機資料</button>
+        </div>
+        <p class="sub" data-i18n="privacyNote">私隱：商品、交易同設定只存喺呢部裝置嘅瀏覽器，唔上傳、唔收集客人個人資料。清除瀏覽器資料會一併刪除，請定期備份 JSON。</p>
+      </details>
+    </div>
+  </main>
+
+  <aside>
+    <section class="card" aria-labelledby="hBasket">
+      <h2 id="hBasket" data-i18n="basket">購物籃</h2>
+      <div id="basketBox"></div>
+      <div class="formgrid">
+        <div><label for="discountPct" data-i18n="discountPct">折扣 %</label><input id="discountPct" inputmode="decimal" value="0"></div>
+        <div><label for="discountAmt" data-i18n="discountAmt">折扣金額 HK$</label><input id="discountAmt" inputmode="decimal" value="0"></div>
+      </div>
+      <div class="switchrow">
+        <label><input type="checkbox" id="serviceOn"> <span data-i18n="serviceFee">加一服務費（10%）</span></label>
+      </div>
+      <div class="totals" id="totalsBox" aria-live="polite"></div>
+      <div class="btnrow">
+        <button id="holdBtn" data-i18n="hold">掛單</button>
+        <button id="resumeBtn" data-i18n="resume">取回掛單</button>
+        <button id="clearBasketBtn" data-i18n="clearBasket">清空籃</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="hPay">
+      <h2 id="hPay" data-i18n="pay">收款</h2>
+      <p class="sub" data-i18n="paySub">揀付款方式（只記錄）；現金就撳客人俾嘅鈔票大掣，或者直接輸入收咗幾多。</p>
+      <div class="methods" id="methodBox" role="group" aria-label="payment method"></div>
+      <label for="paidInput" data-i18n="paidLabel">客人俾咗（HK$）</label>
+      <input id="paidInput" class="biginput" inputmode="decimal" placeholder="0">
+      <div class="paygrid" id="noteBtns"></div>
+      <div class="btnrow">
+        <button id="exactBtn" data-i18n="exact">啱啱好</button>
+        <button id="paidClearBtn" data-i18n="paidClear">清除收款</button>
+      </div>
+      <div class="changebox" id="changeBox" aria-live="polite"></div>
+      <div class="btnrow">
+        <button id="checkoutBtn" class="primary" data-i18n="checkout">✓ 完成交易</button>
+      </div>
+      <div class="btnrow">
+        <button id="receiptBtn" data-i18n="receipt">收據（列印／複製）</button>
+      </div>
+    </section>
+  </aside>
+</div>
+</div>
+
+<dialog id="receiptDlg" aria-labelledby="receiptTitle">
+  <h2 id="receiptTitle" data-i18n="receiptTitle">收據（非正式發票）</h2>
+  <div id="receiptText"></div>
+  <div class="btnrow">
+    <button id="receiptPrintBtn" class="warmbtn" data-i18n="print">列印</button>
+    <button id="receiptCopyBtn" data-i18n="copy">複製文字</button>
+    <button id="receiptCloseBtn" data-i18n="close">關閉</button>
+  </div>
+</dialog>
+<div id="receiptPrint" aria-hidden="true"></div>
+<div class="sr-only" aria-live="assertive" id="liveRegion"></div>
+<footer data-i18n="footer">小商戶收銀找續 v1.0.0・離線可用・資料只存本機・唔收款唔接支付</footer>
+
+<script>
+"use strict";
+/*PURE-START*/
+const DENOMS=[100000,50000,10000,5000,2000,1000,500,200,100,50,20,10];
+function parseMoneyToCents(s){if(s===null||s===undefined)return null;const str=String(s).trim().replace(/[$,，\s]/g,"");if(str===""||!/^-?\d+(\.\d{0,2})?$/.test(str))return null;const neg=str.startsWith("-");const parts=str.replace("-","").split(".");const cents=parseInt(parts[0],10)*100+parseInt(((parts[1]||"")+"00").slice(0,2),10);return neg?-cents:cents;}
+function fmt(cents){const neg=cents<0;const a=Math.abs(Math.round(cents));return (neg?"-":"")+"HK$"+Math.floor(a/100).toLocaleString("en-HK")+"."+String(a%100).padStart(2,"0");}
+function breakChange(cents){let rest=Math.round(cents/10)*10;const out=[];if(rest<=0)return out;for(const d of DENOMS){const n=Math.floor(rest/d);if(n>0){out.push({denom:d,count:n});rest-=n*d;}}return out;}
+function calcTotals(items,discountPct,discountAmtCents,serviceOn){
+  const subtotal=items.reduce((s,i)=>s+i.priceCents*i.qty,0);
+  let discount=Math.round(subtotal*(Number(discountPct)||0)/100)+(discountAmtCents||0);
+  if(discount>subtotal)discount=subtotal; if(discount<0)discount=0;
+  const afterDiscount=subtotal-discount;
+  const service=serviceOn?Math.round(afterDiscount*0.10):0;
+  return {subtotal,discount,service,total:afterDiscount+service};
+}
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function summarize(sales,key){const rows=sales.filter(s=>dayKey(s.ts)===key);
+  return {count:rows.length,total:rows.reduce((a,s)=>a+s.total,0),
+    cash:rows.filter(s=>s.method==="cash").reduce((a,s)=>a+s.total,0),
+    change:rows.reduce((a,s)=>a+(s.change||0),0),
+    discount:rows.reduce((a,s)=>a+(s.discount||0),0),
+    service:rows.reduce((a,s)=>a+(s.service||0),0),
+    byMethod:rows.reduce((m,s)=>{m[s.method]=(m[s.method]||0)+s.total;return m;},{})};}
+function applyStock(products,items,dir){return products.map(p=>{if(p.stock===null||p.stock===undefined)return p;const it=items.find(i=>i.id===p.id);if(!it)return p;return {...p,stock:Math.max(0,p.stock+dir*it.qty)};});}
+function lowStock(products){return products.filter(p=>p.stock!==null&&p.stock!==undefined&&p.stock<=(p.low??5));}
+function parseBulk(text){const out=[],errors=[];String(text).split(/\r?\n/).forEach((line,idx)=>{const t=line.trim();if(!t)return;const parts=t.split(/[,，\t]/).map(x=>x.trim());const price=parseMoneyToCents(parts[1]);if(!parts[0]||price===null||price<0){errors.push(idx+1);return;}
+  const stock=parts[4]!==undefined&&parts[4]!==""&&/^\d+$/.test(parts[4])?parseInt(parts[4],10):null;
+  out.push({name:parts[0],priceCents:price,cat:parts[2]||"",color:/^#[0-9a-fA-F]{6}$/.test(parts[3]||"")?parts[3]:"#0e6b4f",stock,low:5});});
+  return {items:out,errors};}
+function salesToCsv(sales){const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const head=["id","datetime","items","subtotal_hkd","discount_hkd","service_hkd","total_hkd","method","paid_hkd","change_hkd"];
+  const lines=[head.join(",")];
+  for(const s of sales){lines.push([s.id,new Date(s.ts).toISOString(),s.items.map(i=>i.name+" x"+i.qty).join("; "),(s.subtotal/100).toFixed(2),(s.discount/100).toFixed(2),(s.service/100).toFixed(2),(s.total/100).toFixed(2),s.method,(s.paid/100).toFixed(2),((s.change||0)/100).toFixed(2)].map(esc).join(","));}
+  return "\ufeff"+lines.join("\r\n");}
+function pinHash(pin){let h=5381;const s="shoptill:"+pin;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return "h"+h.toString(16);}
+/*PURE-END*/
+
+const I18N={
+"zh-Hant":{appName:"小商戶收銀找續",tagline:"大字大掣・港幣找續拆解・資料只存本機",modeSimple:"一般收銀",modeAdv:"進階管理",
+honestNotice:"誠實說明：呢個係輔助計算工具，唔收款、唔接八達通／PayMe／FPS 支付、唔出正式發票，唔取代會計系統。電子支付只係記錄，收款請用返官方 App。",
+adDemo:"廣告示範位（未接真廣告）— 免費版預留，付費版冇廣告；長者／SEN 模式自動隱藏。",adClose:"關閉",
+products:"商品",productsSub:"撳商品大掣加入購物籃；範例商品可以喺進階模式改名、改價、改分類同顏色。",
+manualItem:"＋ 自訂金額項目",speak:"🔊 朗讀總額同找續",today:"每日結算（今日）",
+todaySub:"只計今日完成嘅交易；現金、折扣同找續分開列明，方便交更對數。",
+undoSale:"↩ 取消上一單",exportCsv:"匯出 CSV",exportJson:"備份 JSON",
+advProducts:"商品庫管理（新增／編輯／批量匯入）",pName:"商品名稱",pPrice:"價錢（HK$）",pCat:"分類",pColor:"顏色",
+pStock:"庫存（留空＝唔追蹤）",pLow:"低存提示門檻",pSave:"儲存商品",cancel:"取消",
+bulkLabel:"批量匯入：每行「名稱,價錢,分類,顏色,庫存」（顏色同庫存可留空）",bulkBtn:"批量加入商品",
+advReport:"報表（近 7 日・熱賣・分類）",advHistory:"交易歷史搜尋",histQ:"搜尋商品名、付款方式或日期（YYYY-MM-DD）",
+advSettings:"設定・PIN 鎖・私隱",setElder:"長者／SEN 模式（特大字、隱藏廣告）",setContrast:"高對比",setMotion:"減少動畫",
+setSpeak:"完成交易自動朗讀找續",fontSize:"字體大小",fontNormal:"標準",fontLarge:"大",fontXLarge:"特大",
+pinLabel:"設定 PIN（4–8 位數字，鎖進階設定防誤改；本機防誤改，唔係保安加密）",pinSet:"設定／更改 PIN",pinClear:"清除 PIN",lockNow:"立即鎖定進階",
+importLabel:"匯入 JSON 備份（會覆蓋現有資料）",wipe:"🗑 一鍵清除全部本機資料",
+privacyNote:"私隱：商品、交易同設定只存喺呢部裝置嘅瀏覽器，唔上傳、唔收集客人個人資料。清除瀏覽器資料會一併刪除，請定期備份 JSON。",
+basket:"購物籃",discountPct:"折扣 %",discountAmt:"折扣金額 HK$",serviceFee:"加一服務費（10%）",
+hold:"掛單",resume:"取回掛單",clearBasket:"清空籃",pay:"收款",
+paySub:"揀付款方式（只記錄）；現金就撳客人俾嘅鈔票大掣，或者直接輸入收咗幾多。",
+paidLabel:"客人俾咗（HK$）",exact:"啱啱好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收據（列印／複製）",
+receiptTitle:"收據（非正式發票）",print:"列印",copy:"複製文字",close:"關閉",
+footer:"小商戶收銀找續 v1.0.0・離線可用・資料只存本機・唔收款唔接支付",
+all:"全部",uncat:"未分類",stock:"存",lowStock:"低存",outStock:"缺貨",emptyBasket:"購物籃係空嘅，撳左邊商品加入。",
+subtotal:"小計",discount:"折扣",service:"服務費（加一）",total:"總額",change:"找續",shortBy:"唔夠錢，仲差",
+enterPaid:"輸入客人俾咗幾多，或者撳鈔票大掣。",exactChange:"啱啱好，唔使找續。",giveBack:"找返俾客人：",
+note:"紙幣",coin:"硬幣",piece:"張",coinPiece:"個",
+m_cash:"現金",m_octopus:"八達通（記錄）",m_payme:"PayMe（記錄）",m_fps:"FPS（記錄）",m_other:"其他（記錄）",
+kCount:"今日筆數",kTotal:"今日總額",kCash:"今日現金",kChange:"今日找續總額",kDiscount:"今日折扣",kAvg:"平均每單",
+lowTitle:"⚠ 低存提示",noLow:"庫存正常，冇低存商品。",needBasket:"購物籃係空，未能完成交易。",
+needPaid:"現金未夠，補足先可以完成。",done:"交易完成",undone:"已取消上一單，庫存已還原。",
+noSale:"未有交易可以取消。",held:"已掛單，可以開新單。",resumed:"已取回掛單。",noHold:"未有掛單。",
+cleared:"已清空購物籃。",savedProduct:"商品已儲存。",needNamePrice:"請輸入商品名同正確價錢。",
+bulkDone:"批量匯入完成",bulkErr:"行有錯誤已略過：",edit:"編輯",del:"刪除",confirmDel:"確定刪除呢件商品？",
+historyEmpty:"未有符合嘅交易。",report7:"近 7 日",topProducts:"熱賣商品",byCat:"分類銷售",date:"日期",sales:"營業額",qty:"數量",
+pinSaved:"PIN 已設定。",pinBad:"PIN 要 4–8 位數字。",pinCleared:"PIN 已清除。",pinPrompt:"輸入 PIN 解鎖進階管理：",pinWrong:"PIN 唔啱。",
+locked:"進階管理已鎖定。",wipeConfirm:"確定清除全部本機資料（商品、交易、設定）？呢個動作唔可以復原。",
+wiped:"已清除，回復範例商品。",imported:"備份已匯入。",importBad:"匯入失敗：檔案格式唔啱。",
+copied:"收據文字已複製。",manualName:"自訂項目",manualPrompt:"輸入自訂項目金額（HK$）：",manualBad:"金額唔啱。",
+receiptNote:"本收據只係購物記錄，唔係正式發票；本工具唔收款、唔接支付。",thankYou:"多謝惠顧！",
+paid:"收咗",method:"付款方式",time:"時間",speakTotal:"總額",speakChange:"找續",speakShort:"唔夠錢，仲差",
+sampleCatDrink:"飲品",sampleCatFood:"食品",sampleCatDaily:"日用品"},
+"zh-Hans":{appName:"小商户收银找续",tagline:"大字大按钮・港币找续拆解・资料只存本机",modeSimple:"一般收银",modeAdv:"进阶管理",
+honestNotice:"诚实说明：这是辅助计算工具，不收款、不接八达通／PayMe／FPS 支付、不出正式发票，不取代会计系统。电子支付只是记录，收款请用回官方 App。",
+adDemo:"广告示范位（未接真广告）— 免费版预留，付费版无广告；长者／SEN 模式自动隐藏。",adClose:"关闭",
+products:"商品",productsSub:"点商品大按钮加入购物篮；范例商品可在进阶模式改名、改价、改分类和颜色。",
+manualItem:"＋ 自定义金额项目",speak:"🔊 朗读总额和找续",today:"每日结算（今日）",
+todaySub:"只计今日完成的交易；现金、折扣和找续分开列明，方便交班对数。",
+undoSale:"↩ 取消上一单",exportCsv:"导出 CSV",exportJson:"备份 JSON",
+advProducts:"商品库管理（新增／编辑／批量导入）",pName:"商品名称",pPrice:"价钱（HK$）",pCat:"分类",pColor:"颜色",
+pStock:"库存（留空＝不追踪）",pLow:"低存提示门槛",pSave:"储存商品",cancel:"取消",
+bulkLabel:"批量导入：每行「名称,价钱,分类,颜色,库存」（颜色和库存可留空）",bulkBtn:"批量加入商品",
+advReport:"报表（近 7 日・热卖・分类）",advHistory:"交易历史搜寻",histQ:"搜寻商品名、付款方式或日期（YYYY-MM-DD）",
+advSettings:"设置・PIN 锁・隐私",setElder:"长者／SEN 模式（特大字、隐藏广告）",setContrast:"高对比",setMotion:"减少动画",
+setSpeak:"完成交易自动朗读找续",fontSize:"字体大小",fontNormal:"标准",fontLarge:"大",fontXLarge:"特大",
+pinLabel:"设置 PIN（4–8 位数字，锁进阶设置防误改；本机防误改，不是保安加密）",pinSet:"设置／更改 PIN",pinClear:"清除 PIN",lockNow:"立即锁定进阶",
+importLabel:"导入 JSON 备份（会覆盖现有资料）",wipe:"🗑 一键清除全部本机资料",
+privacyNote:"隐私：商品、交易和设置只存在这部装置的浏览器，不上传、不收集客人个人资料。清除浏览器资料会一并删除，请定期备份 JSON。",
+basket:"购物篮",discountPct:"折扣 %",discountAmt:"折扣金额 HK$",serviceFee:"加一服务费（10%）",
+hold:"挂单",resume:"取回挂单",clearBasket:"清空篮",pay:"收款",
+paySub:"选付款方式（只记录）；现金就点客人给的钞票大按钮，或直接输入收了多少。",
+paidLabel:"客人给了（HK$）",exact:"刚刚好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收据（打印／复制）",
+receiptTitle:"收据（非正式发票）",print:"打印",copy:"复制文字",close:"关闭",
+footer:"小商户收银找续 v1.0.0・离线可用・资料只存本机・不收款不接支付",
+all:"全部",uncat:"未分类",stock:"存",lowStock:"低存",outStock:"缺货",emptyBasket:"购物篮是空的，点左边商品加入。",
+subtotal:"小计",discount:"折扣",service:"服务费（加一）",total:"总额",change:"找续",shortBy:"不够钱，还差",
+enterPaid:"输入客人给了多少，或点钞票大按钮。",exactChange:"刚刚好，不用找续。",giveBack:"找给客人：",
+note:"纸币",coin:"硬币",piece:"张",coinPiece:"个",
+m_cash:"现金",m_octopus:"八达通（记录）",m_payme:"PayMe（记录）",m_fps:"FPS（记录）",m_other:"其他（记录）",
+kCount:"今日笔数",kTotal:"今日总额",kCash:"今日现金",kChange:"今日找续总额",kDiscount:"今日折扣",kAvg:"平均每单",
+lowTitle:"⚠ 低存提示",noLow:"库存正常，没有低存商品。",needBasket:"购物篮是空，未能完成交易。",
+needPaid:"现金不够，补足才可以完成。",done:"交易完成",undone:"已取消上一单，库存已还原。",
+noSale:"没有交易可以取消。",held:"已挂单，可以开新单。",resumed:"已取回挂单。",noHold:"没有挂单。",
+cleared:"已清空购物篮。",savedProduct:"商品已储存。",needNamePrice:"请输入商品名和正确价钱。",
+bulkDone:"批量导入完成",bulkErr:"行有错误已略过：",edit:"编辑",del:"删除",confirmDel:"确定删除这件商品？",
+historyEmpty:"没有符合的交易。",report7:"近 7 日",topProducts:"热卖商品",byCat:"分类销售",date:"日期",sales:"营业额",qty:"数量",
+pinSaved:"PIN 已设置。",pinBad:"PIN 要 4–8 位数字。",pinCleared:"PIN 已清除。",pinPrompt:"输入 PIN 解锁进阶管理：",pinWrong:"PIN 不对。",
+locked:"进阶管理已锁定。",wipeConfirm:"确定清除全部本机资料（商品、交易、设置）？这个动作不能复原。",
+wiped:"已清除，回复范例商品。",imported:"备份已导入。",importBad:"导入失败：档案格式不对。",
+copied:"收据文字已复制。",manualName:"自定义项目",manualPrompt:"输入自定义项目金额（HK$）：",manualBad:"金额不对。",
+receiptNote:"本收据只是购物记录，不是正式发票；本工具不收款、不接支付。",thankYou:"多谢惠顾！",
+paid:"收了",method:"付款方式",time:"时间",speakTotal:"总额",speakChange:"找续",speakShort:"不够钱，还差",
+sampleCatDrink:"饮品",sampleCatFood:"食品",sampleCatDaily:"日用品"},
+"en":{appName:"Small Shop Cashier",tagline:"Big buttons · HKD change breakdown · data stays on this device",modeSimple:"Cashier",modeAdv:"Advanced",
+honestNotice:"Honest note: this is a calculation aid only. It does not take payment, does not connect to Octopus / PayMe / FPS, does not issue formal invoices, and does not replace accounting software. E-payment is recorded only — please collect with the official app.",
+adDemo:"Ad demo slot (no real ads connected) — reserved in the free version, none in paid; auto-hidden in Elder/SEN mode.",adClose:"Close",
+products:"Products",productsSub:"Tap a big product button to add it to the basket. Sample products can be renamed, repriced, recategorised and recoloured in Advanced mode.",
+manualItem:"+ Custom amount item",speak:"🔊 Read total & change aloud",today:"Daily settlement (today)",
+todaySub:"Counts today's completed sales only; cash, discounts and change are listed separately for shift handover.",
+undoSale:"↩ Cancel last sale",exportCsv:"Export CSV",exportJson:"Backup JSON",
+advProducts:"Product library (add / edit / bulk import)",pName:"Product name",pPrice:"Price (HK$)",pCat:"Category",pColor:"Colour",
+pStock:"Stock (blank = not tracked)",pLow:"Low-stock threshold",pSave:"Save product",cancel:"Cancel",
+bulkLabel:"Bulk import: one per line “name,price,category,colour,stock” (colour and stock optional)",bulkBtn:"Bulk add products",
+advReport:"Reports (last 7 days · top sellers · categories)",advHistory:"Sales history search",histQ:"Search product name, payment method or date (YYYY-MM-DD)",
+advSettings:"Settings · PIN lock · Privacy",setElder:"Elder / SEN mode (extra-large text, hide ads)",setContrast:"High contrast",setMotion:"Reduce motion",
+setSpeak:"Read change aloud after each sale",fontSize:"Font size",fontNormal:"Standard",fontLarge:"Large",fontXLarge:"Extra large",
+pinLabel:"Set PIN (4–8 digits, locks Advanced settings against accidental changes; on-device guard, not security encryption)",pinSet:"Set / change PIN",pinClear:"Clear PIN",lockNow:"Lock Advanced now",
+importLabel:"Import JSON backup (overwrites current data)",wipe:"🗑 Erase all on-device data",
+privacyNote:"Privacy: products, sales and settings live only in this device's browser. Nothing is uploaded and no customer personal data is collected. Clearing browser data deletes them — back up JSON regularly.",
+basket:"Basket",discountPct:"Discount %",discountAmt:"Discount amount HK$",serviceFee:"10% service charge",
+hold:"Hold order",resume:"Recall held order",clearBasket:"Clear basket",pay:"Payment",
+paySub:"Choose a payment method (recorded only). For cash, tap the banknote buttons the customer handed over, or type the amount received.",
+paidLabel:"Customer paid (HK$)",exact:"Exact amount",paidClear:"Clear payment",checkout:"✓ Complete sale",receipt:"Receipt (print / copy)",
+receiptTitle:"Receipt (not a formal invoice)",print:"Print",copy:"Copy text",close:"Close",
+footer:"Small Shop Cashier v1.0.0 · Works offline · Data stays on device · No payment processing",
+all:"All",uncat:"Uncategorised",stock:"Stock",lowStock:"Low",outStock:"Out of stock",emptyBasket:"Basket is empty — tap a product to add it.",
+subtotal:"Subtotal",discount:"Discount",service:"Service charge (10%)",total:"Total",change:"Change",shortBy:"Not enough — short by",
+enterPaid:"Enter how much the customer paid, or tap the banknote buttons.",exactChange:"Exact amount — no change needed.",giveBack:"Give back:",
+note:"note",coin:"coin",piece:"×",coinPiece:"×",
+m_cash:"Cash",m_octopus:"Octopus (record)",m_payme:"PayMe (record)",m_fps:"FPS (record)",m_other:"Other (record)",
+kCount:"Sales today",kTotal:"Total today",kCash:"Cash today",kChange:"Change given today",kDiscount:"Discounts today",kAvg:"Average sale",
+lowTitle:"⚠ Low stock",noLow:"Stock is fine — nothing running low.",needBasket:"Basket is empty — cannot complete the sale.",
+needPaid:"Cash is short — top it up before completing.",done:"Sale completed",undone:"Last sale cancelled; stock restored.",
+noSale:"No sale to cancel.",held:"Order held — you can start a new one.",resumed:"Held order recalled.",noHold:"No held order.",
+cleared:"Basket cleared.",savedProduct:"Product saved.",needNamePrice:"Please enter a product name and a valid price.",
+bulkDone:"Bulk import done",bulkErr:"line(s) skipped with errors:",edit:"Edit",del:"Delete",confirmDel:"Delete this product?",
+historyEmpty:"No matching sales.",report7:"Last 7 days",topProducts:"Top sellers",byCat:"Sales by category",date:"Date",sales:"Sales",qty:"Qty",
+pinSaved:"PIN set.",pinBad:"PIN must be 4–8 digits.",pinCleared:"PIN cleared.",pinPrompt:"Enter PIN to unlock Advanced:",pinWrong:"Wrong PIN.",
+locked:"Advanced locked.",wipeConfirm:"Erase all on-device data (products, sales, settings)? This cannot be undone.",
+wiped:"Erased — sample products restored.",imported:"Backup imported.",importBad:"Import failed: invalid file format.",
+copied:"Receipt text copied.",manualName:"Custom item",manualPrompt:"Enter custom item amount (HK$):",manualBad:"Invalid amount.",
+receiptNote:"This receipt is a shopping record only, not a formal invoice. This tool does not take payment.",thankYou:"Thank you!",
+paid:"Paid",method:"Payment method",time:"Time",speakTotal:"Total",speakChange:"Change",speakShort:"Not enough, short by",
+sampleCatDrink:"Drinks",sampleCatFood:"Food",sampleCatDaily:"Daily goods"}};
+
+const LS_KEY="smallShopCashier.v1";
+const METHODS=["cash","octopus","payme","fps","other"];
+const NOTE_BTNS=[2000,5000,10000,50000,100000];
+let uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function sampleProducts(){const t=I18N[state?.lang||"zh-Hant"]||I18N["zh-Hant"];
+  return [
+   {id:uid(),name:"凍檸茶",priceCents:1800,cat:t.sampleCatDrink,color:"#e8862e",stock:24,low:5},
+   {id:uid(),name:"奶茶",priceCents:1600,cat:t.sampleCatDrink,color:"#b07a45",stock:18,low:5},
+   {id:uid(),name:"可樂",priceCents:900,cat:t.sampleCatDrink,color:"#c0392b",stock:36,low:6},
+   {id:uid(),name:"礦泉水",priceCents:700,cat:t.sampleCatDrink,color:"#2e86c1",stock:4,low:6},
+   {id:uid(),name:"菠蘿包",priceCents:900,cat:t.sampleCatFood,color:"#d4a017",stock:15,low:5},
+   {id:uid(),name:"蛋撻",priceCents:800,cat:t.sampleCatFood,color:"#e6b325",stock:12,low:5},
+   {id:uid(),name:"魚蛋（串）",priceCents:1200,cat:t.sampleCatFood,color:"#0e6b4f",stock:null,low:5},
+   {id:uid(),name:"紙巾",priceCents:500,cat:t.sampleCatDaily,color:"#7d8a99",stock:40,low:8},
+   {id:uid(),name:"膠袋",priceCents:100,cat:t.sampleCatDaily,color:"#5d8a66",stock:null,low:5}];}
+let state=null;
+function defaultState(){return {lang:"zh-Hant",mode:"simple",font:"normal",contrast:false,motion:false,elder:false,speakAuto:false,adClosed:false,pinHash:null,products:[],sales:[],cat:"__all"};}
+function load(){try{const raw=localStorage.getItem(LS_KEY);state=raw?{...defaultState(),...JSON.parse(raw)}:defaultState();}catch(e){state=defaultState();}
+  if(!state.products||!state.products.length)state.products=sampleProducts();}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+let basket=[]; // {id,name,priceCents,cat,qty}
+let held=null, method="cash", paidCents=0, lastSale=null, advUnlocked=false;
+const $=id=>document.getElementById(id);
+const t=k=>(I18N[state.lang]&&I18N[state.lang][k])||I18N["zh-Hant"][k]||k;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){document.querySelectorAll(".toast").forEach(e=>e.remove());const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),3200);$("liveRegion").textContent=msg;}
+function totals(){return calcTotals(basket,parseFloat($("discountPct").value)||0,parseMoneyToCents($("discountAmt").value)||0,$("serviceOn").checked);}
+
+function applySettings(){
+  document.documentElement.lang=state.lang==="en"?"en":state.lang==="zh-Hans"?"zh-Hans":"zh-Hant-HK";
+  document.documentElement.dataset.font=state.elder?"xlarge":state.font;
+  document.documentElement.dataset.contrast=state.contrast?"high":"";
+  document.documentElement.dataset.motion=state.motion?"reduce":"";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  $("langSel").value=state.lang;
+  $("modeSimple").setAttribute("aria-pressed",state.mode==="simple");
+  $("modeAdv").setAttribute("aria-pressed",state.mode==="adv");
+  $("advArea").hidden=state.mode!=="adv";
+  $("adSlot").style.display=(state.adClosed||state.elder)?"none":"flex";
+  $("setElder").checked=state.elder;$("setContrast").checked=state.contrast;
+  $("setMotion").checked=state.motion;$("setSpeak").checked=state.speakAuto;
+  $("fontSel").value=state.font;
+}
+function renderCats(){
+  const cats=[...new Set(state.products.map(p=>p.cat||t("uncat")))];
+  if(state.cat!=="__all"&&!cats.includes(state.cat))state.cat="__all";
+  $("catChips").innerHTML=[["__all",t("all")],...cats.map(c=>[c,c])].map(([v,label])=>
+    `<button class="chip" data-cat="${esc(v)}" aria-pressed="${state.cat===v}">${esc(label)}</button>`).join("");
+  $("catChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat;save();renderCats();renderProducts();});
+}
+function renderProducts(){
+  const list=state.products.filter(p=>state.cat==="__all"||(p.cat||t("uncat"))===state.cat);
+  $("productGrid").innerHTML=list.map(p=>{
+    const inBasket=basket.find(i=>i.id===p.id);
+    const low=p.stock!==null&&p.stock!==undefined&&p.stock<=(p.low??5);
+    return `<button class="prod" data-id="${p.id}" style="--pc:${esc(p.color||"#0e6b4f")}" aria-label="${esc(p.name)} ${fmt(p.priceCents)}">
+      ${inBasket?`<span class="qtybadge">${inBasket.qty}</span>`:""}
+      <span class="nm">${esc(p.name)}</span><span class="pr">${fmt(p.priceCents)}</span>
+      <span class="meta">${esc(p.cat||t("uncat"))}${p.stock!==null&&p.stock!==undefined?` · ${t("stock")} ${p.stock}`:""}</span>
+      ${low?`<span class="low">${p.stock<=0?t("outStock"):t("lowStock")}</span>`:""}</button>`;}).join("")
+    ||`<p class="empty">${t("emptyBasket")}</p>`;
+  $("productGrid").querySelectorAll(".prod").forEach(b=>b.onclick=()=>addToBasket(b.dataset.id));
+}
+function addToBasket(id){const p=state.products.find(x=>x.id===id);if(!p)return;
+  const it=basket.find(i=>i.id===id);
+  if(it)it.qty++;else basket.push({id:p.id,name:p.name,priceCents:p.priceCents,cat:p.cat||"",qty:1});
+  renderAll();}
+function renderBasket(){
+  if(!basket.length){$("basketBox").innerHTML=`<p class="empty">${t("emptyBasket")}</p>`;}
+  else $("basketBox").innerHTML=basket.map((i,idx)=>`<div class="basketrow">
+    <div class="grow"><div class="nm">${esc(i.name)}</div><div class="unit">${fmt(i.priceCents)}</div></div>
+    <div class="qtyctl"><button data-act="dec" data-idx="${idx}" aria-label="-">−</button><span class="q">${i.qty}</span><button data-act="inc" data-idx="${idx}" aria-label="+">＋</button></div>
+    <div class="lineamt">${fmt(i.priceCents*i.qty)}</div></div>`).join("");
+  $("basketBox").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const i=basket[+b.dataset.idx];if(!i)return;
+    if(b.dataset.act==="inc")i.qty++;else{i.qty--;if(i.qty<=0)basket.splice(+b.dataset.idx,1);}
+    renderAll();});
+  const tt=totals();
+  $("totalsBox").innerHTML=`
+    <div class="row"><span>${t("subtotal")}</span><span>${fmt(tt.subtotal)}</span></div>
+    ${tt.discount?`<div class="row"><span>${t("discount")}</span><span>−${fmt(tt.discount)}</span></div>`:""}
+    ${tt.service?`<div class="row"><span>${t("service")}</span><span>+${fmt(tt.service)}</span></div>`:""}
+    <div class="row grand"><span>${t("total")}</span><span>${fmt(tt.total)}</span></div>`;
+}
+function denomLabel(cents){return cents>=100?"HK$"+(cents/100).toLocaleString("en-HK"):(cents+"¢");}
+function renderPay(){
+  $("methodBox").innerHTML=METHODS.map(m=>`<button class="method" data-m="${m}" aria-pressed="${method===m}">${t("m_"+m)}</button>`).join("");
+  $("methodBox").querySelectorAll("button").forEach(b=>b.onclick=()=>{method=b.dataset.m;renderPay();});
+  $("noteBtns").innerHTML=NOTE_BTNS.map(c=>`<button class="paybtn" data-c="${c}">HK$${c/100}<small>${t("note")}</small></button>`).join("");
+  $("noteBtns").querySelectorAll("button").forEach(b=>b.onclick=()=>{method="cash";paidCents+=+b.dataset.c;$("paidInput").value=(paidCents/100).toString();renderPay();});
+  const tt=totals();const box=$("changeBox");
+  if(method!=="cash"){box.className="changebox ok";box.innerHTML=`<div class="changeamt">${fmt(tt.total)}</div><div>${t("m_"+method)} — ${t("total")}</div>`;return;}
+  if(paidCents<=0){box.className="changebox";box.innerHTML=`<div>${t("enterPaid")}</div>`;return;}
+  const diff=paidCents-tt.total;
+  if(diff<0){box.className="changebox short";box.innerHTML=`<div class="changeamt">${t("shortBy")} ${fmt(-diff)}</div>`;return;}
+  if(diff===0){box.className="changebox ok";box.innerHTML=`<div class="changeamt">${t("exactChange")}</div>`;return;}
+  const pieces=breakChange(diff);
+  box.className="changebox ok";
+  box.innerHTML=`<div>${t("giveBack")}</div><div class="changeamt">${t("change")} ${fmt(diff)}</div>
+    <div class="denom">${pieces.map(p=>Array.from({length:p.count},()=>`<span class="note ${p.denom<1000?"coin":""}">${denomLabel(p.denom)}<small>${p.denom<1000?t("coin"):t("note")}</small></span>`).join("")).join("")}</div>
+    <div style="margin-top:10px;color:var(--muted)">${pieces.map(p=>`${denomLabel(p.denom)} × ${p.count}`).join("　")}</div>`;
+}
+function renderToday(){
+  const s=summarize(state.sales,dayKey(Date.now()));
+  const kpis=[[t("kCount"),s.count],[t("kTotal"),fmt(s.total)],[t("kCash"),fmt(s.cash)],
+    [t("kChange"),fmt(s.change)],[t("kDiscount"),fmt(s.discount)],[t("kAvg"),s.count?fmt(Math.round(s.total/s.count)):fmt(0)]];
+  $("todayKpis").innerHTML=kpis.map(([k,v])=>`<div class="kpi"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+  const low=lowStock(state.products);
+  $("lowStockBox").innerHTML=low.length
+    ?`<p><strong>${t("lowTitle")}：</strong>${low.map(p=>`${esc(p.name)}（${t("stock")} ${p.stock}）`).join("、")}</p>`
+    :`<p style="color:var(--muted)">${t("noLow")}</p>`;
+}
+function renderAdv(){
+  $("productTable").innerHTML=`<table><thead><tr><th>${t("pName")}</th><th>${t("pPrice")}</th><th>${t("pCat")}</th><th>${t("pStock")}</th><th></th></tr></thead><tbody>${
+    state.products.map(p=>`<tr><td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${esc(p.color||"#0e6b4f")};vertical-align:-2px"></span> ${esc(p.name)}</td><td>${fmt(p.priceCents)}</td><td>${esc(p.cat||t("uncat"))}</td><td>${p.stock??"—"}</td>
+    <td><button data-edit="${p.id}">${t("edit")}</button> <button data-del="${p.id}" class="dangerbtn">${t("del")}</button></td></tr>`).join("")}</tbody></table>`;
+  $("productTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const p=state.products.find(x=>x.id===b.dataset.edit);if(!p)return;
+    $("pEditId").value=p.id;$("pName").value=p.name;$("pPrice").value=(p.priceCents/100);$("pCat").value=p.cat||"";$("pColor").value=p.color||"#0e6b4f";
+    $("pStock").value=p.stock??"";$("pLow").value=p.low??5;$("pName").focus();});
+  $("productTable").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!confirm(t("confirmDel")))return;
+    state.products=state.products.filter(x=>x.id!==b.dataset.del);save();renderAll();});
+  // report
+  const days=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5);days.push(dayKey(d.getTime()));}
+  const top={},byCat={};
+  for(const s of state.sales)for(const i of s.items){top[i.name]=(top[i.name]||0)+i.qty;const c=i.cat||t("uncat");byCat[c]=(byCat[c]||0)+i.priceCents*i.qty;}
+  const topRows=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  $("reportBox").innerHTML=`
+    <h3>${t("report7")}</h3><table><thead><tr><th>${t("date")}</th><th>${t("kCount")}</th><th>${t("sales")}</th><th>${t("kCash")}</th></tr></thead><tbody>
+    ${days.map(d=>{const s=summarize(state.sales,d);return `<tr><td>${d}</td><td>${s.count}</td><td>${fmt(s.total)}</td><td>${fmt(s.cash)}</td></tr>`;}).join("")}</tbody></table>
+    <h3>${t("topProducts")}</h3>${topRows.length?`<table><tbody>${topRows.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${t("qty")} ${q}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">${t("historyEmpty")}</p>`}
+    <h3>${t("byCat")}</h3>${Object.keys(byCat).length?`<table><tbody>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${esc(c)}</td><td>${fmt(v)}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">${t("historyEmpty")}</p>`}`;
+  renderHistory();
+}
+function renderHistory(){
+  const q=($("histQ").value||"").trim().toLowerCase();
+  const rows=[...state.sales].reverse().filter(s=>!q||dayKey(s.ts).includes(q)||s.method.includes(q)||s.items.some(i=>i.name.toLowerCase().includes(q))).slice(0,50);
+  $("historyBox").innerHTML=rows.length?`<table><thead><tr><th>${t("time")}</th><th>${t("products")}</th><th>${t("total")}</th><th>${t("method")}</th></tr></thead><tbody>
+    ${rows.map(s=>`<tr><td>${new Date(s.ts).toLocaleString()}</td><td>${s.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")}</td><td>${fmt(s.total)}</td><td>${t("m_"+s.method)}</td></tr>`).join("")}</tbody></table>`
+    :`<p class="empty">${t("historyEmpty")}</p>`;
+}
+function renderAll(){applySettings();renderCats();renderProducts();renderBasket();renderPay();renderToday();if(state.mode==="adv")renderAdv();}
+function speak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang=state.lang==="en"?"en-US":state.lang==="zh-Hans"?"zh-CN":"zh-HK";speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function speakTotals(){const tt=totals();let msg=`${t("speakTotal")} ${fmt(tt.total)}`;
+  if(method==="cash"&&paidCents>0){const d=paidCents-tt.total;msg+=d>=0?`，${t("speakChange")} ${fmt(d)}`:`，${t("speakShort")} ${fmt(-d)}`;}
+  $("liveRegion").textContent=msg;speak(msg);}
+function receiptText(sale){
+  const s=sale||lastSale;if(!s)return "";
+  const lines=[t("appName"),"------------------------------",`${t("time")}：${new Date(s.ts).toLocaleString()}`,""];
+  for(const i of s.items)lines.push(`${i.name} ×${i.qty}　${fmt(i.priceCents*i.qty)}`);
+  lines.push("------------------------------",`${t("subtotal")}：${fmt(s.subtotal)}`);
+  if(s.discount)lines.push(`${t("discount")}：−${fmt(s.discount)}`);
+  if(s.service)lines.push(`${t("service")}：+${fmt(s.service)}`);
+  lines.push(`${t("total")}：${fmt(s.total)}`,`${t("method")}：${t("m_"+s.method)}`);
+  if(s.method==="cash"){lines.push(`${t("paid")}：${fmt(s.paid)}`,`${t("change")}：${fmt(s.change||0)}`);
+    const pieces=breakChange(s.change||0);if(pieces.length)lines.push(pieces.map(p=>`${denomLabel(p.denom)} × ${p.count}`).join("　"));}
+  lines.push("",t("receiptNote"),t("thankYou"));
+  return lines.join("\n");}
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+
+function checkout(){
+  if(!basket.length){toast(t("needBasket"));return;}
+  const tt=totals();
+  if(method==="cash"&&paidCents<tt.total){toast(t("needPaid"));return;}
+  const sale={id:uid(),ts:Date.now(),items:basket.map(i=>({...i})),subtotal:tt.subtotal,discount:tt.discount,service:tt.service,total:tt.total,method,paid:method==="cash"?paidCents:tt.total,change:method==="cash"?paidCents-tt.total:0};
+  state.sales.push(sale);lastSale=sale;
+  state.products=applyStock(state.products,sale.items,-1);
+  basket=[];paidCents=0;$("paidInput").value="";$("discountPct").value="0";$("discountAmt").value="0";$("serviceOn").checked=false;
+  save();renderAll();
+  toast(`${t("done")}：${fmt(sale.total)}${sale.change?`，${t("change")} ${fmt(sale.change)}`:""}`);
+  if(state.speakAuto)speak(`${t("speakTotal")} ${fmt(sale.total)}${sale.change?`，${t("speakChange")} ${fmt(sale.change)}`:""}`);
+}
+
+function bind(){
+  $("modeSimple").onclick=()=>{state.mode="simple";save();renderAll();};
+  $("modeAdv").onclick=()=>{if(state.pinHash&&!advUnlocked){const pin=prompt(t("pinPrompt"));if(pin===null)return;
+      if(pinHash(pin)!==state.pinHash){toast(t("pinWrong"));return;}advUnlocked=true;}
+    state.mode="adv";save();renderAll();};
+  $("langSel").onchange=e=>{state.lang=e.target.value;save();renderAll();};
+  $("adClose").onclick=()=>{state.adClosed=true;save();applySettings();};
+  $("manualBtn").onclick=()=>{const v=prompt(t("manualPrompt"));if(v===null)return;const c=parseMoneyToCents(v);
+    if(c===null||c<=0){toast(t("manualBad"));return;}
+    basket.push({id:"manual-"+uid(),name:t("manualName"),priceCents:c,cat:"",qty:1});renderAll();};
+  $("speakBtn").onclick=speakTotals;
+  ["discountPct","discountAmt"].forEach(id=>$(id).oninput=()=>{renderBasket();renderPay();});
+  $("serviceOn").onchange=()=>{renderBasket();renderPay();};
+  $("paidInput").oninput=e=>{paidCents=parseMoneyToCents(e.target.value)||0;renderPay();};
+  $("exactBtn").onclick=()=>{method="cash";paidCents=totals().total;$("paidInput").value=(paidCents/100).toString();renderPay();};
+  $("paidClearBtn").onclick=()=>{paidCents=0;$("paidInput").value="";renderPay();};
+  $("clearBasketBtn").onclick=()=>{basket=[];renderAll();toast(t("cleared"));};
+  $("holdBtn").onclick=()=>{if(!basket.length){toast(t("needBasket"));return;}
+    held={basket:basket.map(i=>({...i})),discountPct:$("discountPct").value,discountAmt:$("discountAmt").value,serviceOn:$("serviceOn").checked};
+    basket=[];$("discountPct").value="0";$("discountAmt").value="0";$("serviceOn").checked=false;renderAll();toast(t("held"));};
+  $("resumeBtn").onclick=()=>{if(!held){toast(t("noHold"));return;}
+    basket=held.basket;$("discountPct").value=held.discountPct;$("discountAmt").value=held.discountAmt;$("serviceOn").checked=held.serviceOn;held=null;renderAll();toast(t("resumed"));};
+  $("checkoutBtn").onclick=checkout;
+  $("undoSaleBtn").onclick=()=>{const s=state.sales.pop();if(!s){toast(t("noSale"));return;}
+    state.products=applyStock(state.products,s.items,+1);if(lastSale&&lastSale.id===s.id)lastSale=state.sales[state.sales.length-1]||null;
+    save();renderAll();toast(t("undone"));};
+  $("receiptBtn").onclick=()=>{if(!lastSale)lastSale=state.sales[state.sales.length-1]||null;
+    if(!lastSale){toast(t("noSale"));return;}
+    $("receiptText").textContent=receiptText();$("receiptPrint").textContent=receiptText();$("receiptDlg").showModal();};
+  $("receiptCloseBtn").onclick=()=>$("receiptDlg").close();
+  $("receiptCopyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(receiptText());toast(t("copied"));}catch(e){toast(receiptText());}};
+  $("receiptPrintBtn").onclick=()=>{$("receiptPrint").textContent=receiptText();window.print();};
+  $("exportCsvBtn").onclick=()=>download("sales-"+dayKey(Date.now())+".csv",salesToCsv(state.sales),"text/csv;charset=utf-8");
+  $("exportJsonBtn").onclick=()=>download("shoptill-backup-"+dayKey(Date.now())+".json",JSON.stringify({app:"small-shop-cashier",version:1,exportedAt:new Date().toISOString(),products:state.products,sales:state.sales},null,2),"application/json");
+  $("pSave").onclick=()=>{const name=$("pName").value.trim();const price=parseMoneyToCents($("pPrice").value);
+    if(!name||price===null||price<0){toast(t("needNamePrice"));return;}
+    const stockRaw=$("pStock").value.trim();const stock=stockRaw===""?null:Math.max(0,parseInt(stockRaw,10)||0);
+    const data={name,priceCents:price,cat:$("pCat").value.trim(),color:$("pColor").value,stock,low:Math.max(0,parseInt($("pLow").value,10)||0)};
+    const editId=$("pEditId").value;
+    if(editId){const p=state.products.find(x=>x.id===editId);if(p)Object.assign(p,data);}
+    else state.products.push({id:uid(),...data});
+    $("pEditId").value="";$("pName").value="";$("pPrice").value="";$("pCat").value="";$("pStock").value="";
+    save();renderAll();toast(t("savedProduct"));};
+  $("pCancelEdit").onclick=()=>{$("pEditId").value="";$("pName").value="";$("pPrice").value="";$("pCat").value="";$("pStock").value="";};
+  $("bulkBtn").onclick=()=>{const r=parseBulk($("bulkText").value);
+    r.items.forEach(i=>state.products.push({id:uid(),...i}));save();renderAll();
+    toast(`${t("bulkDone")}：+${r.items.length}${r.errors.length?`，${t("bulkErr")}${r.errors.join(",")}`:""}`);};
+  $("histQ").oninput=renderHistory;
+  $("setElder").onchange=e=>{state.elder=e.target.checked;save();renderAll();};
+  $("setContrast").onchange=e=>{state.contrast=e.target.checked;save();applySettings();};
+  $("setMotion").onchange=e=>{state.motion=e.target.checked;save();applySettings();};
+  $("setSpeak").onchange=e=>{state.speakAuto=e.target.checked;save();};
+  $("fontSel").onchange=e=>{state.font=e.target.value;save();applySettings();};
+  $("pinSetBtn").onclick=()=>{const pin=$("pinInput").value.trim();
+    if(!/^\d{4,8}$/.test(pin)){toast(t("pinBad"));return;}
+    state.pinHash=pinHash(pin);advUnlocked=true;$("pinInput").value="";save();toast(t("pinSaved"));};
+  $("pinClearBtn").onclick=()=>{state.pinHash=null;save();toast(t("pinCleared"));};
+  $("lockNowBtn").onclick=()=>{advUnlocked=false;state.mode="simple";save();renderAll();toast(t("locked"));};
+  $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{try{const data=JSON.parse(r.result);
+      if(!Array.isArray(data.products)||!Array.isArray(data.sales))throw new Error("bad");
+      state.products=data.products;state.sales=data.sales;save();renderAll();toast(t("imported"));}
+      catch(err){toast(t("importBad"));}};
+    r.readAsText(f);};
+  $("wipeBtn").onclick=()=>{if(!confirm(t("wipeConfirm")))return;
+    localStorage.removeItem(LS_KEY);basket=[];held=null;paidCents=0;lastSale=null;advUnlocked=false;
+    state=defaultState();state.products=sampleProducts();save();renderAll();toast(t("wiped"));};
+}
+load();bind();renderAll();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){/* single-file offline: no SW file needed; page itself is self-contained */}
+</script>
+</body>
+</html>
