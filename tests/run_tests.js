@@ -77,14 +77,33 @@ for(const l of langs){eq("i18n keys "+l,Object.keys(I18N[l]).sort(),base);
 console.log("i18n strings per language:",base.length);
 // offline / no external resources
 ok("no external http src/href",!/src="https?:|href="https?:/.test(html));
-ok("no fetch/XHR",!/fetch\(|XMLHttpRequest/.test(html));
+// Update-check is the only automatic network call allowed, and only inside its
+// marked block: same-origin version.json first, then the raw-GitHub fallback
+// for this repo. Everything outside the block keeps the original guard: no
+// fetch/XHR/beacon/WS/SSE at all, and no external URL beyond user-tapped wa.me.
+const ucBlocks=html.match(/<!-- update-check:start -->[\s\S]*?<!-- update-check:end -->/g)||[];
+const uc=ucBlocks[0]||"";
+const outside=uc?html.replace(uc,""):html;
+ok("update-check block exactly one",ucBlocks.length===1);
+ok("no fetch/XHR/beacon/WS/SSE outside update-check",!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(outside));
+ok("no version.json/raw-github outside update-check",!/version\.json|raw\.githubusercontent\.com/.test(outside));
+const outsideUrls=[...new Set(outside.match(/https?:\/\/[^"' )]+/g)||[])].sort();
+ok("external URLs outside update-check wa.me only",JSON.stringify(outsideUrls)===JSON.stringify(["https://wa.me/","https://wa.me/?text="]));
+ok("update-check single fetch, no XHR/beacon/WS/SSE",(uc.match(/fetch\(/g)||[]).length===1&&!/XMLHttpRequest|sendBeacon|WebSocket|EventSource/.test(uc));
+ok("update-check same-origin version.json first",uc.includes('urls.push("version.json")')&&uc.indexOf('urls.push("version.json")')<uc.indexOf("raw.githubusercontent.com"));
+ok("update-check remote fallback is this repo raw version.json",uc.includes('REPO="matthewksc1219/mini-pos-change"')&&uc.includes('"https://raw.githubusercontent.com/"+REPO+"/main/version.json"'));
+ok("update-check no other external URL",(uc.match(/https?:\/\/[^"' )]+/g)||[]).join(",")==="https://raw.githubusercontent.com/");
+ok("update-check fetch sends no data/credentials",uc.includes('fetch(urls[i],{cache:"no-store",credentials:"omit"})')&&!/method:|body:|Authorization/.test(uc));
+const versionJson=JSON.parse(fs.readFileSync(path.join(__dirname,"..","version.json"),"utf8"));
+ok("version.json matches update-check CUR",uc.includes('CUR="'+versionJson.version+'"'));
 ok("localStorage used",html.includes("localStorage"));
 ok("aria-live present",html.includes("aria-live"));
 ok("speech present",html.includes("speechSynthesis"));
 ok("honest disclaimer zh",html.includes("唔收款"));
 ok("receipt not invoice zh",html.includes("此為購物記錄，並非正式發票"));
 ok("receipt not invoice en",html.includes("not a formal invoice"));
-// wa.me is user-tapped link only: no fetch/XHR above proves no automatic external calls
+// wa.me is user-tapped link only: no fetch/XHR outside update-check above
+// proves no other automatic external calls
 ok("denoms 1000..10 coins",html.includes("100000,50000,10000,5000,2000,1000,500,200,100,50,20,10"));
 
 // ---- v2 inventory ----
