@@ -82,7 +82,103 @@ ok("localStorage used",html.includes("localStorage"));
 ok("aria-live present",html.includes("aria-live"));
 ok("speech present",html.includes("speechSynthesis"));
 ok("honest disclaimer zh",html.includes("唔收款"));
-ok("receipt not invoice",html.includes("唔係正式發票"));
+ok("receipt not invoice zh",html.includes("此為購物記錄，並非正式發票"));
+ok("receipt not invoice en",html.includes("not a formal invoice"));
+// wa.me is user-tapped link only: no fetch/XHR above proves no automatic external calls
 ok("denoms 1000..10 coins",html.includes("100000,50000,10000,5000,2000,1000,500,200,100,50,20,10"));
+
+// ---- v2 inventory ----
+let inv=[{id:"a",name:"凍檸茶",priceCents:1800,costCents:700,stock:10,low:5,sku:"DRK-001"},
+         {id:"b",name:"蛋撻",priceCents:800,costCents:350,stock:3,low:5,sku:"FOD-002"},
+         {id:"c",name:"膠袋",priceCents:100,costCents:10,stock:null,low:5}];
+eq("inventory value",inventoryValue(inv),{costCents:10*700+3*350,retailCents:10*1800+3*800,counted:2});
+let r1=receiveStock(inv,[],{id:"m1",ts:1000,productId:"b",qty:12,costCents:300,supplier:"餅家"});
+eq("receive stock qty",r1.products[1].stock,15);
+eq("receive updates cost",r1.products[1].costCents,300);
+eq("receive move logged",r1.moves[0].type,"receive");
+eq("receive move supplier",r1.moves[0].supplier,"餅家");
+let r2=adjustStock(r1.products,r1.moves,{id:"m2",ts:2000,productId:"a",counted:8,note:"盤點"});
+eq("stocktake counted",r2.products[0].stock,8);
+eq("stocktake diff",r2.diff,-2);
+eq("stocktake move before/after",[r2.moves[1].before,r2.moves[1].after],[10,8]);
+let r3=receiveStock(inv,[],{id:"m3",ts:1,productId:"c",qty:50});
+eq("receive untracked becomes tracked",r3.products[2].stock,50);
+// stock CSV roundtrip
+const stockCsv=stockToCsv(r2.products);
+ok("stock csv header",stockCsv.includes("sku"));
+const parsedStock=parseStockCsv(stockCsv);
+eq("stock csv roundtrip count",parsedStock.items.length,3);
+eq("stock csv roundtrip sku",parsedStock.items[0].sku,"DRK-001");
+eq("stock csv roundtrip stock",parsedStock.items[0].stock,8);
+eq("stock csv bad row",parseStockCsv("sku,name,price_hkd\nX,,abc").errors,[2]);
+// ---- v2 members / points ----
+eq("points earned floor",pointsEarned(4599,1000),4);
+eq("points earned zero rule",pointsEarned(9999,0),0);
+eq("points redeem capped by balance",pointsRedeem(30,100,10,100000),{pointsUsed:30,discountCents:300});
+eq("points redeem capped by total",pointsRedeem(1000,1000,10,255),{pointsUsed:25,discountCents:250});
+eq("points redeem zero value",pointsRedeem(100,50,0,1000),{pointsUsed:0,discountCents:0});
+eq("calcTotals extra discount",calcTotals(items,0,0,false,450).total,4050);
+const memCsv=membersToCsv([{id:"u1",name:"陳太",phone:"91234567",tier:"gold",discountPct:10,points:120,birthdayMonth:5,note:""}],
+  [{memberId:"u1",total:12345}]);
+ok("members csv name",memCsv.includes("陳太"));
+ok("members csv spent",memCsv.includes("123.45"));
+// ---- v2 WhatsApp order message + parse roundtrip ----
+const orderItems=[{id:"a",name:"凍檸茶",priceCents:1800,qty:2},{id:"b",name:"蛋撻",priceCents:800,qty:1}];
+const msg=buildOrderMessage({shopName:"街坊小店",items:orderItems,totalCents:4400,pickup:"2026-12-19 18:30",
+  labels:{greeting:"你好，我想落單：",total:"預計總額",pickup:"取貨時間",orderNo:"訂單編號"}});
+ok("wa msg items",msg.includes("凍檸茶 ×2"));
+ok("wa msg total",msg.includes("HK$44.00"));
+const parsed=parseOrderText(msg,inv);
+eq("wa parse roundtrip",parsed.matched.map(i=>[i.name,i.qty]),[["凍檸茶",2],["蛋撻",1]]);
+eq("wa parse no unmatched headers",parsed.unmatched,[]);
+const messy=parseOrderText("- 凍檸茶 x3\n蛋撻 2件\n神秘商品 ×1\n總額 HK$62",inv);
+eq("wa parse messy qty",messy.matched.map(i=>i.qty),[3,2]);
+eq("wa parse unmatched honest",messy.unmatched,["神秘商品 ×1"]);
+eq("wa parse none",parseOrderText("hello world",inv).matched,[]);
+eq("wa link hk prefix",waLink("91234567","你好"),"https://wa.me/85291234567?text="+encodeURIComponent("你好"));
+ok("wa link share no phone",waLink("","hi").startsWith("https://wa.me/?text="));
+eq("order no format",makeOrderNo(new Date(2026,11,19).getTime(),7),"ST20261219-007");
+// ---- v2 receipt ----
+const L={appName:"街坊小店一站式",orderNo:"訂單編號",time:"時間",member:"會員",subtotal:"小計",
+ memberDiscount:"會員折扣",pointsDiscount:"積分兌換折扣",discount:"折扣",service:"服務費",total:"總額",
+ method:"付款方式",paid:"收咗",change:"找續",pointsUsed:"今次用積分",pointsEarned:"今次賺積分",
+ pointsBalance:"積分結餘",pickup:"預約取貨",receiptNote:"此為購物記錄，並非正式發票。本工具唔收款、唔接支付。",
+ thankYou:"多謝惠顧！",m_cash:"現金"};
+const receipt=buildReceipt({orderNo:"ST20261219-001",ts:Date.now(),items:orderItems,subtotal:4400,
+ discount:440,memberDiscount:440,pointsDiscount:0,service:0,total:3960,method:"cash",paid:5000,change:1040,
+ memberName:"陳太",pointsUsed:0,pointsEarned:3,pointsBalance:123,pickup:""},
+ {name:"街坊小店",address:"屯門",phone:"91234567"},L);
+ok("receipt shop",receipt.includes("街坊小店"));
+ok("receipt order no",receipt.includes("ST20261219-001"));
+ok("receipt member discount",receipt.includes("會員折扣"));
+ok("receipt points",receipt.includes("積分結餘：123"));
+ok("receipt disclaimer exact",receipt.includes("此為購物記錄，並非正式發票"));
+ok("receipt change breakdown",receipt.includes("HK$10 × 1"));
+// ---- v2 backup migration + secret stripping ----
+const oldBackup={app:"small-shop-cashier",version:1,products:[{id:"a",name:"凍檸茶",priceCents:1800,stock:5}],sales:[]};
+const mig=migrateBackup(oldBackup);
+eq("migrate v1 members empty",mig.members,[]);
+eq("migrate v1 product defaults",[mig.products[0].sku,mig.products[0].costCents,mig.products[0].supplier],["",0,""]);
+eq("migrate v1 settings defaults",mig.settings.pointsEveryCents,1000);
+eq("migrate bad backup",migrateBackup({products:"x"}),null);
+const stripped=stripSecrets({products:[],apiKey:"EXAMPLE-REDACTED",nested:{pinHash:"h123",ok:1},aiKeys:[{key:"x"}]});
+ok("strip apiKey",!("apiKey" in stripped));
+ok("strip nested pinHash",!("pinHash" in stripped.nested));
+ok("strip keeps normal",stripped.nested.ok===1);
+// ---- v2 anonymised AI summary ----
+const anon=anonymizedSummary(
+ [{ts:now,total:4400,memberName:"陳太",items:[{name:"凍檸茶",cat:"飲品",priceCents:1800,qty:2}]},
+  {ts:now,total:800,items:[{name:"蛋撻",cat:"食品",priceCents:800,qty:1}]}],inv);
+eq("anon sale count",anon.saleCount,2);
+eq("anon total",anon.totalCents,5200);
+ok("anon no member name",!JSON.stringify(anon).includes("陳太"));
+ok("anon categories",anon.byCategory[0].cat==="飲品");
+// v2 UI presence
+for(const id of ["memberSel","pointsUse","waGenBtn","waParseBtn","ordersBox","invReceiveBtn","stBtn","mbSave","shopSaveBtn","aiSummaryBtn","receiptWaBtn"])
+  ok("ui #"+id,html.includes('id="'+id+'"'));
+ok("ai consent gate",html.includes("aiConsent"));
+ok("member privacy consent text",html.includes("先取得客人同意"));
+ok("wa terms text",html.includes("WhatsApp 官方條款"));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);

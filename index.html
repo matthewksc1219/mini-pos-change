@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>小商戶收銀找續 ShopTill HK</title>
-<meta name="description" content="香港小商戶大字收銀找續工具：商品大掣、港幣面額拆解、每日結算、庫存提示。資料只存本機，唔收款、唔接支付。">
+<title>街坊小店一站式 ShopTill HK</title>
+<meta name="description" content="香港小商戶一站式：大字收銀找續、庫存入貨盤點、會員積分、WhatsApp 落單、電子收據。資料只存本機，唔收款、唔接支付、收據非正式發票。">
 <link rel="icon" href="assets/favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -107,13 +107,15 @@ dialog::backdrop{background:rgba(20,30,25,.5)}
 footer{color:var(--muted);text-align:center;padding:10px 20px 40px;font-size:.92rem}
 .empty{color:var(--muted);padding:18px 0;text-align:center}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:14px 24px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);z-index:50;max-width:92vw;text-align:center}
-html,body{overflow-x:clip;max-width:100%}
-img,video,input,select,textarea,button,table{max-width:100%}
-a{overflow-wrap:anywhere;word-break:break-word}
-.grid>*,.products>*,.paygrid>*,.methods>*,.kpis>*,.formgrid>*{min-width:0}
-.brand,.topbtns{min-width:0}
-#receiptText{overflow-wrap:anywhere}
-@media(max-width:640px){.wrap{padding:14px 14px 48px}.card{padding:18px 16px}.products{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.paygrid,.methods{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.kpis{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}}
+
+.scrollx{overflow-x:auto}
+.badge{display:inline-block;padding:.15em .7em;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-weight:700;font-size:.88rem}
+.status-pending{background:#fdf6e0}.status-confirmed{background:#e6f4ec}.status-picked{background:#e8eef7}.status-cancelled{background:#fdf0ef;color:var(--danger)}
+html[data-contrast="high"] .badge{background:#fff}
+textarea{min-height:96px}
+.orderrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.orderrow select{width:auto;min-height:52px}
+.orderrow .grow{flex:1;min-width:200px}
 @media print{
   body *{visibility:hidden}
   #receiptPrint,#receiptPrint *{visibility:visible}
@@ -176,6 +178,33 @@ a{overflow-wrap:anywhere;word-break:break-word}
       </div>
     </section>
 
+    
+    <details id="waDetails">
+      <summary data-i18n="waTitle">WhatsApp 落單（產生訊息・貼上訂單解析・訂單狀態）</summary>
+      <p class="sub" data-i18n="waSub"></p>
+      <p class="sub" data-i18n="catalogNote"></p>
+      <label for="waPhone" data-i18n="waPhone">店舖 WhatsApp 電話</label>
+      <input id="waPhone" inputmode="tel" autocomplete="off" placeholder="91234567">
+      <label for="waPickup" data-i18n="waPickup">預約取貨時間（可選）</label>
+      <input id="waPickup" type="datetime-local">
+      <div class="btnrow">
+        <button id="waGenBtn" class="warmbtn" data-i18n="waGen">用購物籃產生落單訊息</button>
+      </div>
+      <label for="waMsg" data-i18n="waMsgLabel">落單訊息（可編輯）</label>
+      <textarea id="waMsg" rows="6"></textarea>
+      <div class="btnrow">
+        <button id="waCopyBtn" data-i18n="waCopy">複製訊息</button>
+        <button id="waOpenBtn" data-i18n="waOpen">開啟 WhatsApp 傳送（自己撳）</button>
+      </div>
+      <label for="waPaste" data-i18n="waPasteLabel">貼上客人訂單文字，解析入籃</label>
+      <textarea id="waPaste" rows="5" placeholder="凍檸茶 ×2&#10;蛋撻 x1"></textarea>
+      <div class="btnrow">
+        <button id="waParseBtn" class="warmbtn" data-i18n="waParse">解析並建立訂單</button>
+      </div>
+      <div id="ordersBox"></div>
+      <p class="sub" data-i18n="waTerms"></p>
+    </details>
+
     <div id="advArea" hidden>
       <details open>
         <summary data-i18n="advProducts">商品庫管理（新增／編輯／批量匯入）</summary>
@@ -185,6 +214,10 @@ a{overflow-wrap:anywhere;word-break:break-word}
           <div><label for="pCat" data-i18n="pCat">分類</label><input id="pCat" maxlength="20"></div>
           <div><label for="pColor" data-i18n="pColor">顏色</label><input id="pColor" type="color" value="#0e6b4f" style="min-height:56px"></div>
           <div><label for="pStock" data-i18n="pStock">庫存（留空＝唔追蹤）</label><input id="pStock" inputmode="numeric" placeholder="20"></div>
+          
+          <div><label for="pSku" data-i18n="sku">SKU／條碼（手輸入）</label><input id="pSku" maxlength="40"></div>
+          <div><label for="pCost" data-i18n="costPrice">成本價（HK$）</label><input id="pCost" inputmode="decimal" placeholder="6.5"></div>
+          <div><label for="pSupplier" data-i18n="supplier">供應商</label><input id="pSupplier" maxlength="40"></div>
           <div><label for="pLow" data-i18n="pLow">低存提示門檻</label><input id="pLow" inputmode="numeric" value="5"></div>
         </div>
         <input type="hidden" id="pEditId">
@@ -208,6 +241,101 @@ a{overflow-wrap:anywhere;word-break:break-word}
         <label for="histQ" data-i18n="histQ">搜尋商品名、付款方式或日期（YYYY-MM-DD）</label>
         <input id="histQ" type="search">
         <div id="historyBox"></div>
+      </details>
+
+
+      <details>
+        <summary data-i18n="advInventory">庫存管理（入貨・盤點・低存清單・CSV）</summary>
+        <p class="sub" data-i18n="invSub"></p>
+        <div class="kpis" id="invKpis"></div>
+        <div id="invLowBox"></div>
+        <h3 data-i18n="receiveTitle">入貨登記</h3>
+        <div class="formgrid">
+          <div><label for="invProduct" data-i18n="products">商品</label><select id="invProduct"></select></div>
+          <div><label for="invQty" data-i18n="receiveQty">入貨數量</label><input id="invQty" inputmode="numeric" placeholder="24"></div>
+          <div><label for="invCost" data-i18n="receiveCost">每件成本</label><input id="invCost" inputmode="decimal"></div>
+          <div><label for="invSupplier" data-i18n="supplier">供應商</label><input id="invSupplier" maxlength="40"></div>
+        </div>
+        <div class="btnrow"><button id="invReceiveBtn" class="warmbtn" data-i18n="receiveBtn">登記入貨</button></div>
+        <h3 data-i18n="stocktakeTitle">盤點調整</h3>
+        <div class="formgrid">
+          <div><label for="stProduct" data-i18n="products">商品</label><select id="stProduct"></select></div>
+          <div><label for="stCounted" data-i18n="countedQty">實點數量</label><input id="stCounted" inputmode="numeric"></div>
+          <div><label for="stNote" data-i18n="stocktakeNote">盤點備註</label><input id="stNote" maxlength="60"></div>
+        </div>
+        <div class="btnrow"><button id="stBtn" class="warmbtn" data-i18n="stocktakeBtn">確認盤點調整</button></div>
+        <div class="btnrow">
+          <button id="stockCsvBtn" data-i18n="exportStockCsv">匯出庫存 CSV</button>
+        </div>
+        <label for="stockCsvFile" data-i18n="importStockCsv">匯入庫存 CSV</label>
+        <input id="stockCsvFile" type="file" accept=".csv,text/csv">
+        <h3 data-i18n="stockMoves">庫存紀錄</h3>
+        <div id="stockMovesBox" class="scrollx"></div>
+      </details>
+
+      <details>
+        <summary data-i18n="advMembers">會員管理（積分・等級折扣・消費紀錄）</summary>
+        <p class="sub" data-i18n="membersSub"></p>
+        <div class="formgrid">
+          <div><label for="mbName" data-i18n="memberName">會員姓名／稱呼</label><input id="mbName" maxlength="40"></div>
+          <div><label for="mbPhone" data-i18n="memberPhone">電話（可選）</label><input id="mbPhone" inputmode="tel" maxlength="20"></div>
+          <div><label for="mbTier" data-i18n="memberTier">等級</label>
+            <select id="mbTier">
+              <option value="normal" data-i18n="tierNormal">普通</option>
+              <option value="silver" data-i18n="tierSilver">銀卡</option>
+              <option value="gold" data-i18n="tierGold">金卡</option>
+              <option value="custom" data-i18n="tierCustom">自訂</option>
+            </select></div>
+          <div><label for="mbDiscount" data-i18n="memberDiscountPct">會員折扣 %</label><input id="mbDiscount" inputmode="decimal" value="0"></div>
+          <div><label for="mbBirthday" data-i18n="memberBirthday">生日月份</label><input id="mbBirthday" inputmode="numeric" maxlength="2" placeholder="1-12"></div>
+          <div><label for="mbPoints" data-i18n="points">積分</label><input id="mbPoints" inputmode="numeric" value="0"></div>
+          <div><label for="mbNote" data-i18n="memberNote">備註</label><input id="mbNote" maxlength="80"></div>
+        </div>
+        <input type="hidden" id="mbEditId">
+        <div class="btnrow">
+          <button id="mbSave" class="warmbtn" data-i18n="memberSave">儲存會員</button>
+          <button id="mbCancel" data-i18n="cancel">取消</button>
+          <button id="mbExport" data-i18n="exportMembersCsv">匯出會員 CSV</button>
+        </div>
+        <label for="mbSearch" data-i18n="memberSearch">搜尋會員</label>
+        <input id="mbSearch" type="search">
+        <div id="membersBox" class="scrollx"></div>
+        <div id="memberHistoryBox"></div>
+      </details>
+
+      <details>
+        <summary data-i18n="shopSettings">店舖與收據設定・積分規則</summary>
+        <div class="formgrid">
+          <div><label for="shopName" data-i18n="shopName">店名</label><input id="shopName" maxlength="60"></div>
+          <div><label for="shopAddr" data-i18n="shopAddr">店舖地址</label><input id="shopAddr" maxlength="120"></div>
+          <div><label for="shopPhone" data-i18n="shopPhone">店舖電話</label><input id="shopPhone" inputmode="tel" maxlength="20"></div>
+          <div><label for="shopWa" data-i18n="waPhone">店舖 WhatsApp 電話</label><input id="shopWa" inputmode="tel" maxlength="20"></div>
+          <div><label for="pointsEvery" data-i18n="pointsEvery">每消費 HK$ 幾多賺 1 分</label><input id="pointsEvery" inputmode="decimal" value="10"></div>
+          <div><label for="pointValue" data-i18n="pointValue">1 分兌換 HK$ 幾多</label><input id="pointValue" inputmode="decimal" value="0.1"></div>
+        </div>
+        <div class="switchrow">
+          <label><input type="checkbox" id="setBlockOut"> <span data-i18n="blockOut">缺貨唔畀賣</span></label>
+          <label><input type="checkbox" id="setAdFree"> <span data-i18n="adFreeDemo">付費去廣告（示範）</span></label>
+        </div>
+        <div class="btnrow"><button id="shopSaveBtn" class="warmbtn" data-i18n="shopSave">儲存店舖設定</button></div>
+      </details>
+
+      <details>
+        <summary data-i18n="aiTitle">AI 銷售洞察引導（可選）</summary>
+        <p class="sub" data-i18n="aiSub"></p>
+        <p class="sub" data-i18n="aiProviders"></p>
+        <label data-i18n="aiKeyLabel">自帶 AI Key 槽位</label>
+        <div id="aiSlots"></div>
+        <div class="btnrow"><button id="aiSaveKeysBtn" data-i18n="aiSaveKeys">儲存 Key 槽位</button></div>
+        <div class="switchrow">
+          <label><input type="checkbox" id="aiConsent"> <span data-i18n="aiConsent">逐次同意</span></label>
+        </div>
+        <div class="btnrow">
+          <button id="aiSummaryBtn" class="warmbtn" data-i18n="aiSummaryBtn">產生匿名匯總摘要</button>
+          <button id="aiCopyBtn" data-i18n="aiCopySummary">複製摘要</button>
+        </div>
+        <label for="aiSummary" data-i18n="aiSummaryTitle">匿名銷售匯總</label>
+        <textarea id="aiSummary" rows="8" readonly></textarea>
       </details>
 
       <details>
@@ -245,6 +373,12 @@ a{overflow-wrap:anywhere;word-break:break-word}
     <section class="card" aria-labelledby="hBasket">
       <h2 id="hBasket" data-i18n="basket">購物籃</h2>
       <div id="basketBox"></div>
+
+      <label for="memberSel" data-i18n="selectMember">會員（可選）</label>
+      <select id="memberSel"></select>
+      <div class="formgrid">
+        <div><label for="pointsUse" data-i18n="pointsRedeem">用積分兌換折扣（分）</label><input id="pointsUse" inputmode="numeric" value="0"></div>
+      </div>
       <div class="formgrid">
         <div><label for="discountPct" data-i18n="discountPct">折扣 %</label><input id="discountPct" inputmode="decimal" value="0"></div>
         <div><label for="discountAmt" data-i18n="discountAmt">折扣金額 HK$</label><input id="discountAmt" inputmode="decimal" value="0"></div>
@@ -289,6 +423,7 @@ a{overflow-wrap:anywhere;word-break:break-word}
   <div class="btnrow">
     <button id="receiptPrintBtn" class="warmbtn" data-i18n="print">列印</button>
     <button id="receiptCopyBtn" data-i18n="copy">複製文字</button>
+    <button id="receiptWaBtn" data-i18n="receiptWa">經 WhatsApp 分享收據（自己撳）</button>
     <button id="receiptCloseBtn" data-i18n="close">關閉</button>
   </div>
 </dialog>
@@ -303,9 +438,9 @@ const DENOMS=[100000,50000,10000,5000,2000,1000,500,200,100,50,20,10];
 function parseMoneyToCents(s){if(s===null||s===undefined)return null;const str=String(s).trim().replace(/[$,，\s]/g,"");if(str===""||!/^-?\d+(\.\d{0,2})?$/.test(str))return null;const neg=str.startsWith("-");const parts=str.replace("-","").split(".");const cents=parseInt(parts[0],10)*100+parseInt(((parts[1]||"")+"00").slice(0,2),10);return neg?-cents:cents;}
 function fmt(cents){const neg=cents<0;const a=Math.abs(Math.round(cents));return (neg?"-":"")+"HK$"+Math.floor(a/100).toLocaleString("en-HK")+"."+String(a%100).padStart(2,"0");}
 function breakChange(cents){let rest=Math.round(cents/10)*10;const out=[];if(rest<=0)return out;for(const d of DENOMS){const n=Math.floor(rest/d);if(n>0){out.push({denom:d,count:n});rest-=n*d;}}return out;}
-function calcTotals(items,discountPct,discountAmtCents,serviceOn){
+function calcTotals(items,discountPct,discountAmtCents,serviceOn,extraDiscountCents){
   const subtotal=items.reduce((s,i)=>s+i.priceCents*i.qty,0);
-  let discount=Math.round(subtotal*(Number(discountPct)||0)/100)+(discountAmtCents||0);
+  let discount=Math.round(subtotal*(Number(discountPct)||0)/100)+(discountAmtCents||0)+(extraDiscountCents||0);
   if(discount>subtotal)discount=subtotal; if(discount<0)discount=0;
   const afterDiscount=subtotal-discount;
   const service=serviceOn?Math.round(afterDiscount*0.10):0;
@@ -331,10 +466,140 @@ function salesToCsv(sales){const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"'
   for(const s of sales){lines.push([s.id,new Date(s.ts).toISOString(),s.items.map(i=>i.name+" x"+i.qty).join("; "),(s.subtotal/100).toFixed(2),(s.discount/100).toFixed(2),(s.service/100).toFixed(2),(s.total/100).toFixed(2),s.method,(s.paid/100).toFixed(2),((s.change||0)/100).toFixed(2)].map(esc).join(","));}
   return "\ufeff"+lines.join("\r\n");}
 function pinHash(pin){let h=5381;const s="shoptill:"+pin;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return "h"+h.toString(16);}
+function csvEsc(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function parseCsvLine(line){const out=[];let cur="",q=false;for(let i=0;i<line.length;i++){const c=line[i];
+  if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+  else if(c==='"')q=true;else if(c===","||c==="，"||c==="\t"){out.push(cur.trim());cur="";}else cur+=c;}
+  out.push(cur.trim());return out;}
+function inventoryValue(products){let cost=0,retail=0,counted=0;
+  for(const p of products){if(p.stock===null||p.stock===undefined)continue;counted++;
+    retail+=p.priceCents*p.stock;cost+=(p.costCents||0)*p.stock;}
+  return {costCents:cost,retailCents:retail,counted};}
+function receiveStock(products,moves,rec){const qty=Math.max(0,Math.floor(rec.qty)||0);
+  const next=products.map(p=>{if(p.id!==rec.productId)return p;
+    const base=(p.stock===null||p.stock===undefined)?0:p.stock;
+    return {...p,stock:base+qty,costCents:rec.costCents!==null&&rec.costCents!==undefined?rec.costCents:(p.costCents||0),
+      supplier:rec.supplier||p.supplier||""};});
+  const prod=products.find(p=>p.id===rec.productId);
+  const move={id:rec.id||("mv"+rec.ts),ts:rec.ts,type:"receive",productId:rec.productId,
+    name:prod?prod.name:"",qty,costCents:rec.costCents??null,supplier:rec.supplier||"",note:rec.note||""};
+  return {products:next,moves:[...moves,move]};}
+function adjustStock(products,moves,rec){const counted=Math.max(0,Math.floor(rec.counted)||0);
+  const prod=products.find(p=>p.id===rec.productId);if(!prod)return {products,moves,diff:0};
+  const before=(prod.stock===null||prod.stock===undefined)?0:prod.stock;const diff=counted-before;
+  const next=products.map(p=>p.id===rec.productId?{...p,stock:counted}:p);
+  const move={id:rec.id||("mv"+rec.ts),ts:rec.ts,type:"adjust",productId:rec.productId,
+    name:prod.name,qty:diff,before,after:counted,note:rec.note||""};
+  return {products:next,moves:[...moves,move],diff};}
+function pointsEarned(totalCents,everyCents){if(!everyCents||everyCents<=0||totalCents<=0)return 0;
+  return Math.floor(totalCents/everyCents);}
+function pointsRedeem(available,wanted,pointValueCents,maxDiscountCents){
+  const avail=Math.max(0,Math.floor(available)||0);let use=Math.max(0,Math.floor(wanted)||0);
+  if(!pointValueCents||pointValueCents<=0)return {pointsUsed:0,discountCents:0};
+  use=Math.min(use,avail);
+  let discount=use*pointValueCents;
+  if(discount>maxDiscountCents){use=Math.floor(Math.max(0,maxDiscountCents)/pointValueCents);discount=use*pointValueCents;}
+  return {pointsUsed:use,discountCents:discount};}
+function makeOrderNo(ts,seq){const d=new Date(ts);
+  return "ST"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(seq).padStart(3,"0");}
+function waLink(phone,text){let digits=String(phone||"").replace(/\D/g,"");
+  if(digits.length===8)digits="852"+digits;
+  const q=encodeURIComponent(text||"");
+  return digits?("https://wa.me/"+digits+"?text="+q):("https://wa.me/?text="+q);}
+function buildOrderMessage(opts){const L=opts.labels||{};
+  const lines=[];
+  if(opts.shopName)lines.push(opts.shopName);
+  lines.push(L.greeting||"你好，我想落單：");
+  for(const i of opts.items)lines.push(i.name+" ×"+i.qty+" — "+fmt(i.priceCents*i.qty));
+  lines.push((L.total||"預計總額")+"："+fmt(opts.totalCents));
+  if(opts.pickup)lines.push((L.pickup||"取貨時間")+"："+opts.pickup);
+  if(opts.orderNo)lines.push((L.orderNo||"訂單編號")+"："+opts.orderNo);
+  return lines.join("\n");}
+const ORDER_SKIP=/總額|总额|合計|合计|estimated total|^total|取貨|取货|pickup|訂單編號|订单编号|order no|多謝|多谢|thank|你好|hello|落單|下单|目錄|目录|catalogue|catalog/i;
+function parseOrderText(text,products){const matchedMap=new Map();const unmatched=[];
+  const sorted=[...products].sort((a,b)=>b.name.length-a.name.length);
+  for(const raw of String(text||"").split(/\r?\n/)){
+    const line=raw.trim().replace(/^[-•·*]\s*/,"");if(!line)continue;
+    const prod=sorted.find(p=>p.name&&line.toLowerCase().includes(p.name.toLowerCase()));
+    if(!prod){if(!ORDER_SKIP.test(line)&&/[×xX*]\s*\d|\d+\s*(件|個|个|串|包|盒|支|樽|瓶|份)|HK\$/.test(line))unmatched.push(line);continue;}
+    let qty=1;const rest=line.replace(prod.name," ");
+    let m=rest.match(/[×xX*]\s*(\d+)/)||rest.match(/(\d+)\s*(件|個|个|串|包|盒|支|樽|瓶|份)/)||rest.match(/(?:^|\s)(\d+)(?:\s|$)/);
+    if(m)qty=Math.max(1,parseInt(m[1],10)||1);
+    if(matchedMap.has(prod.id))matchedMap.get(prod.id).qty+=qty;
+    else matchedMap.set(prod.id,{id:prod.id,name:prod.name,priceCents:prod.priceCents,cat:prod.cat||"",qty});}
+  return {matched:[...matchedMap.values()],unmatched};}
+function buildReceipt(sale,shop,L){const lines=[];
+  lines.push((shop&&shop.name)||L.appName);
+  if(shop&&shop.address)lines.push(shop.address);
+  if(shop&&shop.phone)lines.push(shop.phone);
+  lines.push("------------------------------");
+  if(sale.orderNo)lines.push(L.orderNo+"："+sale.orderNo);
+  lines.push(L.time+"："+new Date(sale.ts).toLocaleString());
+  if(sale.memberName)lines.push(L.member+"："+sale.memberName);
+  lines.push("");
+  for(const i of sale.items)lines.push(i.name+" ×"+i.qty+"　"+fmt(i.priceCents*i.qty));
+  lines.push("------------------------------",L.subtotal+"："+fmt(sale.subtotal));
+  if(sale.memberDiscount)lines.push(L.memberDiscount+"：−"+fmt(sale.memberDiscount));
+  if(sale.pointsDiscount)lines.push(L.pointsDiscount+"：−"+fmt(sale.pointsDiscount));
+  const otherDiscount=(sale.discount||0)-(sale.memberDiscount||0)-(sale.pointsDiscount||0);
+  if(otherDiscount>0)lines.push(L.discount+"：−"+fmt(otherDiscount));
+  if(sale.service)lines.push(L.service+"：+"+fmt(sale.service));
+  lines.push(L.total+"："+fmt(sale.total),L.method+"："+L["m_"+sale.method]);
+  if(sale.method==="cash"){lines.push(L.paid+"："+fmt(sale.paid),L.change+"："+fmt(sale.change||0));
+    const pieces=breakChange(sale.change||0);
+    if(pieces.length)lines.push(pieces.map(p=>(p.denom>=100?"HK$"+(p.denom/100):p.denom+"¢")+" × "+p.count).join("　"));}
+  if(sale.pointsUsed)lines.push(L.pointsUsed+"："+sale.pointsUsed);
+  if(sale.pointsEarned)lines.push(L.pointsEarned+"："+sale.pointsEarned);
+  if(sale.pointsBalance!==null&&sale.pointsBalance!==undefined)lines.push(L.pointsBalance+"："+sale.pointsBalance);
+  if(sale.pickup)lines.push(L.pickup+"："+sale.pickup);
+  lines.push("",L.receiptNote,L.thankYou);
+  return lines.join("\n");}
+function stockToCsv(products){const head=["sku","name","price_hkd","cost_hkd","category","stock","low_threshold","supplier"];
+  const lines=[head.join(",")];
+  for(const p of products)lines.push([p.sku||"",p.name,(p.priceCents/100).toFixed(2),((p.costCents||0)/100).toFixed(2),p.cat||"",p.stock??"",p.low??5,p.supplier||""].map(csvEsc).join(","));
+  return "\ufeff"+lines.join("\r\n");}
+function parseStockCsv(text){const rows=String(text||"").replace(/^\ufeff/,"").split(/\r?\n/).filter(l=>l.trim());
+  if(!rows.length)return {items:[],errors:[]};
+  let start=0;const first=parseCsvLine(rows[0]).map(s=>s.toLowerCase());
+  if(first.includes("name")||first.includes("sku"))start=1;
+  const items=[],errors=[];
+  for(let i=start;i<rows.length;i++){const c=parseCsvLine(rows[i]);
+    const price=parseMoneyToCents(c[2]);const cost=c[3]?parseMoneyToCents(c[3]):0;
+    if(!c[1]||price===null||price<0){errors.push(i+1);continue;}
+    items.push({sku:c[0]||"",name:c[1],priceCents:price,costCents:cost||0,cat:c[4]||"",
+      stock:c[5]===""||c[5]===undefined?null:Math.max(0,parseInt(c[5],10)||0),
+      low:c[6]===""||c[6]===undefined?5:Math.max(0,parseInt(c[6],10)||0),supplier:c[7]||""});}
+  return {items,errors};}
+function membersToCsv(members,sales){const head=["name","phone","tier","discount_pct","points","birthday_month","total_spent_hkd","note"];
+  const lines=[head.join(",")];
+  for(const m of members){const spent=(sales||[]).filter(s=>s.memberId===m.id).reduce((a,s)=>a+s.total,0);
+    lines.push([m.name,m.phone||"",m.tier||"normal",m.discountPct||0,m.points||0,m.birthdayMonth||"",(spent/100).toFixed(2),m.note||""].map(csvEsc).join(","));}
+  return "\ufeff"+lines.join("\r\n");}
+function anonymizedSummary(sales,products){const byCat={};let total=0;
+  for(const s of sales){total+=s.total;for(const i of s.items){const c=i.cat||"uncategorised";byCat[c]=(byCat[c]||0)+i.priceCents*i.qty;}}
+  const days=new Set(sales.map(s=>dayKey(s.ts)));
+  return {saleCount:sales.length,totalCents:total,activeDays:days.size,
+    avgSaleCents:sales.length?Math.round(total/sales.length):0,
+    byCategory:Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([cat,cents])=>({cat,cents})),
+    lowStockCount:lowStock(products).length,productCount:products.length};}
+function stripSecrets(obj){if(Array.isArray(obj))return obj.map(stripSecrets);
+  if(obj&&typeof obj==="object"){const out={};
+    for(const [k,v] of Object.entries(obj)){if(/apikey|api_key|secret|password|pinHash/i.test(k))continue;out[k]=stripSecrets(v);}
+    return out;}
+  return obj;}
+function migrateBackup(data){if(!data||!Array.isArray(data.products)||!Array.isArray(data.sales))return null;
+  const products=data.products.map(p=>({sku:"",costCents:0,supplier:"",cat:"",color:"#0e6b4f",stock:null,low:5,...p}));
+  return {products,sales:data.sales,
+    members:Array.isArray(data.members)?data.members:[],
+    orders:Array.isArray(data.orders)?data.orders:[],
+    stockMoves:Array.isArray(data.stockMoves)?data.stockMoves:[],
+    shop:{name:"",address:"",phone:"",waPhone:"",...(data.shop||{})},
+    settings:{pointsEveryCents:1000,pointValueCents:10,blockOutOfStock:false,adFreeDemo:false,...(data.settings||{})},
+    seq:Number(data.seq)||1};}
 /*PURE-END*/
 
 const I18N={
-"zh-Hant":{appName:"小商戶收銀找續",tagline:"大字大掣・港幣找續拆解・資料只存本機",modeSimple:"一般收銀",modeAdv:"進階管理",
+"zh-Hant":{appName:"街坊小店一站式",tagline:"收銀找續・庫存・會員・WhatsApp 落單・電子收據",modeSimple:"一般收銀",modeAdv:"進階管理",
 honestNotice:"誠實說明：呢個係輔助計算工具，唔收款、唔接八達通／PayMe／FPS 支付、唔出正式發票，唔取代會計系統。電子支付只係記錄，收款請用返官方 App。",
 adDemo:"廣告示範位（未接真廣告）— 免費版預留，付費版冇廣告；長者／SEN 模式自動隱藏。",adClose:"關閉",
 products:"商品",productsSub:"撳商品大掣加入購物籃；範例商品可以喺進階模式改名、改價、改分類同顏色。",
@@ -349,13 +614,13 @@ advSettings:"設定・PIN 鎖・私隱",setElder:"長者／SEN 模式（特大�
 setSpeak:"完成交易自動朗讀找續",fontSize:"字體大小",fontNormal:"標準",fontLarge:"大",fontXLarge:"特大",
 pinLabel:"設定 PIN（4–8 位數字，鎖進階設定防誤改；本機防誤改，唔係保安加密）",pinSet:"設定／更改 PIN",pinClear:"清除 PIN",lockNow:"立即鎖定進階",
 importLabel:"匯入 JSON 備份（會覆蓋現有資料）",wipe:"🗑 一鍵清除全部本機資料",
-privacyNote:"私隱：商品、交易同設定只存喺呢部裝置嘅瀏覽器，唔上傳、唔收集客人個人資料。清除瀏覽器資料會一併刪除，請定期備份 JSON。",
+privacyNote:"私隱：商品、交易、會員同設定只存喺呢部裝置嘅瀏覽器，唔上傳。會員電話等個人資料要先取得客人同意先記錄，店主負責保管；AI Key 只存本機、匯出剔除。清除瀏覽器資料會一併刪除，請定期備份 JSON。",
 basket:"購物籃",discountPct:"折扣 %",discountAmt:"折扣金額 HK$",serviceFee:"加一服務費（10%）",
 hold:"掛單",resume:"取回掛單",clearBasket:"清空籃",pay:"收款",
 paySub:"揀付款方式（只記錄）；現金就撳客人俾嘅鈔票大掣，或者直接輸入收咗幾多。",
 paidLabel:"客人俾咗（HK$）",exact:"啱啱好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收據（列印／複製）",
 receiptTitle:"收據（非正式發票）",print:"列印",copy:"複製文字",close:"關閉",
-footer:"小商戶收銀找續 v1.0.0・離線可用・資料只存本機・唔收款唔接支付",
+footer:"街坊小店一站式 v2.0.0・離線可用・資料只存本機・唔收款唔接支付・收據非正式發票",
 all:"全部",uncat:"未分類",stock:"存",lowStock:"低存",outStock:"缺貨",emptyBasket:"購物籃係空嘅，撳左邊商品加入。",
 subtotal:"小計",discount:"折扣",service:"服務費（加一）",total:"總額",change:"找續",shortBy:"唔夠錢，仲差",
 enterPaid:"輸入客人俾咗幾多，或者撳鈔票大掣。",exactChange:"啱啱好，唔使找續。",giveBack:"找返俾客人：",
@@ -372,10 +637,11 @@ pinSaved:"PIN 已設定。",pinBad:"PIN 要 4–8 位數字。",pinCleared:"PIN 
 locked:"進階管理已鎖定。",wipeConfirm:"確定清除全部本機資料（商品、交易、設定）？呢個動作唔可以復原。",
 wiped:"已清除，回復範例商品。",imported:"備份已匯入。",importBad:"匯入失敗：檔案格式唔啱。",
 copied:"收據文字已複製。",manualName:"自訂項目",manualPrompt:"輸入自訂項目金額（HK$）：",manualBad:"金額唔啱。",
-receiptNote:"本收據只係購物記錄，唔係正式發票；本工具唔收款、唔接支付。",thankYou:"多謝惠顧！",
+receiptNote:"此為購物記錄，並非正式發票。本工具唔收款、唔接支付。",thankYou:"多謝惠顧！",
 paid:"收咗",method:"付款方式",time:"時間",speakTotal:"總額",speakChange:"找續",speakShort:"唔夠錢，仲差",
+"advInventory": "庫存管理（入貨・盤點・低存清單・CSV）", "invSub": "SKU／條碼可手輸入（唔係掃描）；入貨同盤點調整全部留紀錄。", "sku": "SKU／條碼（手輸入）", "costPrice": "成本價（HK$）", "supplier": "供應商", "stockValueCost": "庫存價值（成本）", "stockValueRetail": "庫存價值（零售）", "lowList": "低存清單", "receiveTitle": "入貨登記", "receiveQty": "入貨數量", "receiveCost": "每件成本（HK$，可留空）", "receiveBtn": "登記入貨", "stocktakeTitle": "盤點調整（輸入實點數量）", "countedQty": "實點數量", "stocktakeNote": "盤點備註（可留空）", "stocktakeBtn": "確認盤點調整", "stockMoves": "庫存紀錄（最近 20 筆）", "exportStockCsv": "匯出庫存 CSV", "importStockCsv": "匯入庫存 CSV（按 SKU 或名稱更新／新增）", "invSaved": "庫存已更新並留紀錄。", "needProductQty": "請揀商品同輸入正確數量。", "moveReceive": "入貨", "moveAdjust": "盤點調整", "moveSale": "售出扣減", "moveUndo": "取消交易還原", "blockOut": "缺貨唔畀賣（關閉＝只警告）", "outStockBlocked": "呢件商品已缺貨，唔可以加入購物籃。", "outStockWarn": "注意：呢件商品庫存不足。", "advMembers": "會員管理（積分・等級折扣・消費紀錄）", "membersSub": "會員資料只存本機。店主有責任先取得客人同意先記錄電話等個人資料；唔好記錄身份證等敏感資料。", "memberName": "會員姓名／稱呼", "memberPhone": "電話（可選，先取得同意）", "memberTier": "等級", "memberDiscountPct": "會員折扣 %", "memberBirthday": "生日月份（1–12，可選）", "memberNote": "備註（可選）", "memberSave": "儲存會員", "memberSearch": "搜尋會員姓名或電話", "points": "積分", "memberSpent": "累計消費", "memberHistory": "消費紀錄", "exportMembersCsv": "匯出會員 CSV", "memberSaved": "會員已儲存。", "needMemberName": "請輸入會員姓名／稱呼。", "confirmDelMember": "確定刪除呢位會員？消費紀錄會保留但唔再連結會員。", "memberDeleted": "會員已刪除。", "exportWarn": "匯出檔案含客人個人資料，請妥善保管、唔好隨便傳送。確定匯出？", "selectMember": "會員（可選，自動套折扣同積分）", "noMember": "散客（唔用會員）", "pointsRedeem": "用積分兌換折扣（分）", "pointsBalance": "積分結餘", "pointsEarned": "今次賺積分", "pointsUsed": "今次用積分", "memberDiscount": "會員折扣", "pointsDiscount": "積分兌換折扣", "tierNormal": "普通", "tierSilver": "銀卡", "tierGold": "金卡", "tierCustom": "自訂", "membersEmpty": "未有會員，喺上面新增第一位。", "memberHistoryEmpty": "呢位會員未有消費紀錄。", "waTitle": "WhatsApp 落單（產生訊息・貼上訂單解析・訂單狀態）", "waSub": "用購物籃產生落單訊息，經 wa.me 連結由你自己撳傳送；客人回覆訂單文字後，貼返入嚟解析入籃。程式唔會自動傳送、唔收集任何帳號密碼。", "waPhone": "店舖 WhatsApp 電話（852 開頭可省略）", "waGen": "用購物籃產生落單訊息", "waCopy": "複製訊息", "waOpen": "開啟 WhatsApp 傳送（自己撳）", "waMsgLabel": "落單訊息（可編輯）", "waPasteLabel": "貼上客人訂單文字，解析入籃", "waParse": "解析並建立訂單", "waPickup": "預約取貨時間（可選）", "waTerms": "請遵守 WhatsApp 官方條款：只聯絡同意接收訊息嘅客人，唔好群發騷擾；呢度唔係自動化群發工具。", "orderNo": "訂單編號", "orderStatus": "狀態", "stPending": "待確認", "stConfirmed": "已確認", "stPicked": "已取貨", "stCancelled": "已取消", "orderLoad": "載入購物籃", "orderDelete": "刪除訂單", "parseOk": "已解析入籃，請逐項核對數量同價錢。", "parseUnmatched": "以下行解析唔到，請手動核對加入：", "parseNone": "解析唔到任何商品，請檢查文字格式（每行：商品名 ×數量）。", "needBasketWa": "購物籃係空，先加入商品先產生訊息。", "ordersEmpty": "未有 WhatsApp 訂單。", "waOrderGreeting": "你好，我想落單：", "waOrderTotal": "預計總額", "waPickupLabel": "取貨時間", "waCopied": "訊息已複製。", "shopSettings": "店舖與收據設定・積分規則", "shopName": "店名（收據顯示）", "shopAddr": "店舖地址（可選）", "shopPhone": "店舖電話（可選）", "pointsEvery": "每消費 HK$ 幾多賺 1 分", "pointValue": "1 分兌換 HK$ 幾多", "shopSave": "儲存店舖設定", "shopSaved": "店舖設定已儲存。", "aiTitle": "AI 銷售洞察引導（可選・預設唔用）", "aiSub": "收銀、庫存、會員、訂單核心唔用 AI，營業同客人資料唔會送出裝置。呢度只產生匿名匯總摘要（冇姓名、電話、逐單資料），由你逐次同意後自己決定貼唔貼去 AI 工具。程式唔會自動連線或傳送。", "aiProviders": "建議次序：① 本地優先（私隱最好，完全本機）：Ollama、LM Studio（自己電腦運行，唔上傳；要留意硬件同模型下載大小）。② 雲端免費額度（唔綁卡優先，額度以官方為準、申請前核實）：例如 Groq、OpenRouter 免費模型等。③ 付費供應商只作可選，費用自付、明示收費。最多配 5 個自帶 Key，Key 只存呢部裝置、匯出備份會剔除。", "aiConsent": "我明白摘要係匿名匯總，並同意自己貼去所選 AI 工具（逐次同意）", "aiSummaryBtn": "產生匿名匯總摘要", "aiCopySummary": "複製摘要", "aiKeyLabel": "自帶 AI Key 槽位（最多 5 個，只存本機）", "aiSaveKeys": "儲存 Key 槽位（只存本機）", "aiSaved": "Key 槽位已儲存喺本機，匯出備份會剔除。", "aiNeedConsent": "請先勾選逐次同意，先產生摘要。", "aiSummaryTitle": "匿名銷售匯總（冇個人資料）", "adFreeDemo": "付費去廣告（示範開關，未收款）", "receiptWa": "經 WhatsApp 分享收據（自己撳）", "memberLabel": "會員", "pickupLabel": "預約取貨", "catalogNote": "商品目錄訊息：客人揀好回覆數量，店主貼返入程式解析。",
 sampleCatDrink:"飲品",sampleCatFood:"食品",sampleCatDaily:"日用品"},
-"zh-Hans":{appName:"小商户收银找续",tagline:"大字大按钮・港币找续拆解・资料只存本机",modeSimple:"一般收银",modeAdv:"进阶管理",
+"zh-Hans":{appName:"街坊小店一站式",tagline:"收银找续・库存・会员・WhatsApp 下单・电子收据",modeSimple:"一般收银",modeAdv:"进阶管理",
 honestNotice:"诚实说明：这是辅助计算工具，不收款、不接八达通／PayMe／FPS 支付、不出正式发票，不取代会计系统。电子支付只是记录，收款请用回官方 App。",
 adDemo:"广告示范位（未接真广告）— 免费版预留，付费版无广告；长者／SEN 模式自动隐藏。",adClose:"关闭",
 products:"商品",productsSub:"点商品大按钮加入购物篮；范例商品可在进阶模式改名、改价、改分类和颜色。",
@@ -390,13 +656,13 @@ advSettings:"设置・PIN 锁・隐私",setElder:"长者／SEN 模式（特大�
 setSpeak:"完成交易自动朗读找续",fontSize:"字体大小",fontNormal:"标准",fontLarge:"大",fontXLarge:"特大",
 pinLabel:"设置 PIN（4–8 位数字，锁进阶设置防误改；本机防误改，不是保安加密）",pinSet:"设置／更改 PIN",pinClear:"清除 PIN",lockNow:"立即锁定进阶",
 importLabel:"导入 JSON 备份（会覆盖现有资料）",wipe:"🗑 一键清除全部本机资料",
-privacyNote:"隐私：商品、交易和设置只存在这部装置的浏览器，不上传、不收集客人个人资料。清除浏览器资料会一并删除，请定期备份 JSON。",
+privacyNote:"隐私：商品、交易、会员和设置只存在这部装置的浏览器，不上传。会员电话等个人资料要先取得客人同意才记录，店主负责保管；AI Key 只存本机、导出剔除。清除浏览器资料会一并删除，请定期备份 JSON。",
 basket:"购物篮",discountPct:"折扣 %",discountAmt:"折扣金额 HK$",serviceFee:"加一服务费（10%）",
 hold:"挂单",resume:"取回挂单",clearBasket:"清空篮",pay:"收款",
 paySub:"选付款方式（只记录）；现金就点客人给的钞票大按钮，或直接输入收了多少。",
 paidLabel:"客人给了（HK$）",exact:"刚刚好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收据（打印／复制）",
 receiptTitle:"收据（非正式发票）",print:"打印",copy:"复制文字",close:"关闭",
-footer:"小商户收银找续 v1.0.0・离线可用・资料只存本机・不收款不接支付",
+footer:"街坊小店一站式 v2.0.0・离线可用・资料只存本机・不收款不接支付・收据非正式发票",
 all:"全部",uncat:"未分类",stock:"存",lowStock:"低存",outStock:"缺货",emptyBasket:"购物篮是空的，点左边商品加入。",
 subtotal:"小计",discount:"折扣",service:"服务费（加一）",total:"总额",change:"找续",shortBy:"不够钱，还差",
 enterPaid:"输入客人给了多少，或点钞票大按钮。",exactChange:"刚刚好，不用找续。",giveBack:"找给客人：",
@@ -413,10 +679,11 @@ pinSaved:"PIN 已设置。",pinBad:"PIN 要 4–8 位数字。",pinCleared:"PIN 
 locked:"进阶管理已锁定。",wipeConfirm:"确定清除全部本机资料（商品、交易、设置）？这个动作不能复原。",
 wiped:"已清除，回复范例商品。",imported:"备份已导入。",importBad:"导入失败：档案格式不对。",
 copied:"收据文字已复制。",manualName:"自定义项目",manualPrompt:"输入自定义项目金额（HK$）：",manualBad:"金额不对。",
-receiptNote:"本收据只是购物记录，不是正式发票；本工具不收款、不接支付。",thankYou:"多谢惠顾！",
+receiptNote:"此为购物记录，并非正式发票。本工具不收款、不接支付。",thankYou:"多谢惠顾！",
 paid:"收了",method:"付款方式",time:"时间",speakTotal:"总额",speakChange:"找续",speakShort:"不够钱，还差",
+"advInventory": "库存管理（入货・盘点・低存清单・CSV）", "invSub": "SKU／条码可手输入（不是扫描）；入货和盘点调整全部留记录。", "sku": "SKU／条码（手输入）", "costPrice": "成本价（HK$）", "supplier": "供应商", "stockValueCost": "库存价值（成本）", "stockValueRetail": "库存价值（零售）", "lowList": "低存清单", "receiveTitle": "入货登记", "receiveQty": "入货数量", "receiveCost": "每件成本（HK$，可留空）", "receiveBtn": "登记入货", "stocktakeTitle": "盘点调整（输入实点数量）", "countedQty": "实点数量", "stocktakeNote": "盘点备注（可留空）", "stocktakeBtn": "确认盘点调整", "stockMoves": "库存记录（最近 20 笔）", "exportStockCsv": "导出库存 CSV", "importStockCsv": "导入库存 CSV（按 SKU 或名称更新／新增）", "invSaved": "库存已更新并留记录。", "needProductQty": "请选商品和输入正确数量。", "moveReceive": "入货", "moveAdjust": "盘点调整", "moveSale": "售出扣减", "moveUndo": "取消交易还原", "blockOut": "缺货不许卖（关闭＝只警告）", "outStockBlocked": "这件商品已缺货，不可以加入购物篮。", "outStockWarn": "注意：这件商品库存不足。", "advMembers": "会员管理（积分・等级折扣・消费记录）", "membersSub": "会员资料只存本机。店主有责任先取得客人同意才记录电话等个人资料；不要记录身份证等敏感资料。", "memberName": "会员姓名／称呼", "memberPhone": "电话（可选，先取得同意）", "memberTier": "等级", "memberDiscountPct": "会员折扣 %", "memberBirthday": "生日月份（1–12，可选）", "memberNote": "备注（可选）", "memberSave": "储存会员", "memberSearch": "搜寻会员姓名或电话", "points": "积分", "memberSpent": "累计消费", "memberHistory": "消费记录", "exportMembersCsv": "导出会员 CSV", "memberSaved": "会员已储存。", "needMemberName": "请输入会员姓名／称呼。", "confirmDelMember": "确定删除这位会员？消费记录会保留但不再连结会员。", "memberDeleted": "会员已删除。", "exportWarn": "导出档案含客人个人资料，请妥善保管、不要随便传送。确定导出？", "selectMember": "会员（可选，自动套折扣和积分）", "noMember": "散客（不用会员）", "pointsRedeem": "用积分兑换折扣（分）", "pointsBalance": "积分结余", "pointsEarned": "这次赚积分", "pointsUsed": "这次用积分", "memberDiscount": "会员折扣", "pointsDiscount": "积分兑换折扣", "tierNormal": "普通", "tierSilver": "银卡", "tierGold": "金卡", "tierCustom": "自订", "membersEmpty": "没有会员，在上面新增第一位。", "memberHistoryEmpty": "这位会员没有消费记录。", "waTitle": "WhatsApp 下单（产生讯息・贴上订单解析・订单状态）", "waSub": "用购物篮产生下单讯息，经 wa.me 连结由你自己点传送；客人回复订单文字后，贴回来解析入篮。程式不会自动传送、不收集任何帐号密码。", "waPhone": "店铺 WhatsApp 电话（852 开头可省略）", "waGen": "用购物篮产生下单讯息", "waCopy": "复制讯息", "waOpen": "开启 WhatsApp 传送（自己点）", "waMsgLabel": "下单讯息（可编辑）", "waPasteLabel": "贴上客人订单文字，解析入篮", "waParse": "解析并建立订单", "waPickup": "预约取货时间（可选）", "waTerms": "请遵守 WhatsApp 官方条款：只联络同意接收讯息的客人，不要群发骚扰；这里不是自动化群发工具。", "orderNo": "订单编号", "orderStatus": "状态", "stPending": "待确认", "stConfirmed": "已确认", "stPicked": "已取货", "stCancelled": "已取消", "orderLoad": "载入购物篮", "orderDelete": "删除订单", "parseOk": "已解析入篮，请逐项核对数量和价钱。", "parseUnmatched": "以下行解析不到，请手动核对加入：", "parseNone": "解析不到任何商品，请检查文字格式（每行：商品名 ×数量）。", "needBasketWa": "购物篮是空，先加入商品才产生讯息。", "ordersEmpty": "没有 WhatsApp 订单。", "waOrderGreeting": "你好，我想下单：", "waOrderTotal": "预计总额", "waPickupLabel": "取货时间", "waCopied": "讯息已复制。", "shopSettings": "店铺与收据设置・积分规则", "shopName": "店名（收据显示）", "shopAddr": "店铺地址（可选）", "shopPhone": "店铺电话（可选）", "pointsEvery": "每消费 HK$ 多少赚 1 分", "pointValue": "1 分兑换 HK$ 多少", "shopSave": "储存店铺设置", "shopSaved": "店铺设置已储存。", "aiTitle": "AI 销售洞察引导（可选・预设不用）", "aiSub": "收银、库存、会员、订单核心不用 AI，营业和客人资料不会送出装置。这里只产生匿名汇总摘要（无姓名、电话、逐单资料），由你逐次同意后自己决定贴不贴去 AI 工具。程式不会自动连线或传送。", "aiProviders": "建议次序：① 本地优先（隐私最好，完全本机）：Ollama、LM Studio（自己电脑运行，不上传；留意硬件和模型下载大小）。② 云端免费额度（不绑卡优先，额度以官方为准、申请前核实）：例如 Groq、OpenRouter 免费模型等。③ 付费供应商只作可选，费用自付、明示收费。最多配 5 个自带 Key，Key 只存这部装置、导出备份会剔除。", "aiConsent": "我明白摘要是匿名汇总，并同意自己贴去所选 AI 工具（逐次同意）", "aiSummaryBtn": "产生匿名汇总摘要", "aiCopySummary": "复制摘要", "aiKeyLabel": "自带 AI Key 槽位（最多 5 个，只存本机）", "aiSaveKeys": "储存 Key 槽位（只存本机）", "aiSaved": "Key 槽位已储存在本机，导出备份会剔除。", "aiNeedConsent": "请先勾选逐次同意，才产生摘要。", "aiSummaryTitle": "匿名销售汇总（无个人资料）", "adFreeDemo": "付费去广告（示范开关，未收款）", "receiptWa": "经 WhatsApp 分享收据（自己点）", "memberLabel": "会员", "pickupLabel": "预约取货", "catalogNote": "商品目录讯息：客人选好回复数量，店主贴回程式解析。",
 sampleCatDrink:"饮品",sampleCatFood:"食品",sampleCatDaily:"日用品"},
-"en":{appName:"Small Shop Cashier",tagline:"Big buttons · HKD change breakdown · data stays on this device",modeSimple:"Cashier",modeAdv:"Advanced",
+"en":{appName:"ShopTill HK One-Stop",tagline:"Cashier · inventory · members · WhatsApp orders · e-receipts",modeSimple:"Cashier",modeAdv:"Advanced",
 honestNotice:"Honest note: this is a calculation aid only. It does not take payment, does not connect to Octopus / PayMe / FPS, does not issue formal invoices, and does not replace accounting software. E-payment is recorded only — please collect with the official app.",
 adDemo:"Ad demo slot (no real ads connected) — reserved in the free version, none in paid; auto-hidden in Elder/SEN mode.",adClose:"Close",
 products:"Products",productsSub:"Tap a big product button to add it to the basket. Sample products can be renamed, repriced, recategorised and recoloured in Advanced mode.",
@@ -431,13 +698,13 @@ advSettings:"Settings · PIN lock · Privacy",setElder:"Elder / SEN mode (extra-
 setSpeak:"Read change aloud after each sale",fontSize:"Font size",fontNormal:"Standard",fontLarge:"Large",fontXLarge:"Extra large",
 pinLabel:"Set PIN (4–8 digits, locks Advanced settings against accidental changes; on-device guard, not security encryption)",pinSet:"Set / change PIN",pinClear:"Clear PIN",lockNow:"Lock Advanced now",
 importLabel:"Import JSON backup (overwrites current data)",wipe:"🗑 Erase all on-device data",
-privacyNote:"Privacy: products, sales and settings live only in this device's browser. Nothing is uploaded and no customer personal data is collected. Clearing browser data deletes them — back up JSON regularly.",
+privacyNote:"Privacy: products, sales, members and settings live only in this device's browser; nothing is uploaded. Record member phone numbers only with consent — the owner is responsible for safeguarding them. AI keys stay on-device and are stripped from exports. Clearing browser data deletes everything — back up JSON regularly.",
 basket:"Basket",discountPct:"Discount %",discountAmt:"Discount amount HK$",serviceFee:"10% service charge",
 hold:"Hold order",resume:"Recall held order",clearBasket:"Clear basket",pay:"Payment",
 paySub:"Choose a payment method (recorded only). For cash, tap the banknote buttons the customer handed over, or type the amount received.",
 paidLabel:"Customer paid (HK$)",exact:"Exact amount",paidClear:"Clear payment",checkout:"✓ Complete sale",receipt:"Receipt (print / copy)",
 receiptTitle:"Receipt (not a formal invoice)",print:"Print",copy:"Copy text",close:"Close",
-footer:"Small Shop Cashier v1.0.0 · Works offline · Data stays on device · No payment processing",
+footer:"ShopTill HK One-Stop v2.0.0 · Works offline · Data stays on device · No payment processing · Receipt is not a formal invoice",
 all:"All",uncat:"Uncategorised",stock:"Stock",lowStock:"Low",outStock:"Out of stock",emptyBasket:"Basket is empty — tap a product to add it.",
 subtotal:"Subtotal",discount:"Discount",service:"Service charge (10%)",total:"Total",change:"Change",shortBy:"Not enough — short by",
 enterPaid:"Enter how much the customer paid, or tap the banknote buttons.",exactChange:"Exact amount — no change needed.",giveBack:"Give back:",
@@ -454,8 +721,9 @@ pinSaved:"PIN set.",pinBad:"PIN must be 4–8 digits.",pinCleared:"PIN cleared."
 locked:"Advanced locked.",wipeConfirm:"Erase all on-device data (products, sales, settings)? This cannot be undone.",
 wiped:"Erased — sample products restored.",imported:"Backup imported.",importBad:"Import failed: invalid file format.",
 copied:"Receipt text copied.",manualName:"Custom item",manualPrompt:"Enter custom item amount (HK$):",manualBad:"Invalid amount.",
-receiptNote:"This receipt is a shopping record only, not a formal invoice. This tool does not take payment.",thankYou:"Thank you!",
+receiptNote:"This is a shopping record, not a formal invoice. This tool does not take payment.",thankYou:"Thank you!",
 paid:"Paid",method:"Payment method",time:"Time",speakTotal:"Total",speakChange:"Change",speakShort:"Not enough, short by",
+"advInventory": "Inventory (receiving · stocktake · low-stock list · CSV)", "invSub": "SKU/barcode is typed by hand (no scanning); receiving and stocktake adjustments are all logged.", "sku": "SKU / barcode (typed)", "costPrice": "Cost price (HK$)", "supplier": "Supplier", "stockValueCost": "Stock value (cost)", "stockValueRetail": "Stock value (retail)", "lowList": "Low-stock list", "receiveTitle": "Record stock received", "receiveQty": "Quantity received", "receiveCost": "Unit cost (HK$, optional)", "receiveBtn": "Record receiving", "stocktakeTitle": "Stocktake (enter counted quantity)", "countedQty": "Counted quantity", "stocktakeNote": "Stocktake note (optional)", "stocktakeBtn": "Confirm stocktake adjustment", "stockMoves": "Stock movements (latest 20)", "exportStockCsv": "Export stock CSV", "importStockCsv": "Import stock CSV (update/add by SKU or name)", "invSaved": "Stock updated and logged.", "needProductQty": "Please choose a product and enter a valid quantity.", "moveReceive": "Received", "moveAdjust": "Stocktake adjustment", "moveSale": "Sold", "moveUndo": "Sale cancelled, restored", "blockOut": "Block selling out-of-stock items (off = warn only)", "outStockBlocked": "This item is out of stock and cannot be added.", "outStockWarn": "Note: this item has insufficient stock.", "advMembers": "Members (points · tier discounts · purchase history)", "membersSub": "Member data stays on this device. The shop owner must get the customer's consent before recording phone numbers or other personal data; never record ID numbers or other sensitive data.", "memberName": "Member name / nickname", "memberPhone": "Phone (optional, with consent)", "memberTier": "Tier", "memberDiscountPct": "Member discount %", "memberBirthday": "Birthday month (1–12, optional)", "memberNote": "Note (optional)", "memberSave": "Save member", "memberSearch": "Search member name or phone", "points": "Points", "memberSpent": "Total spent", "memberHistory": "Purchases", "exportMembersCsv": "Export members CSV", "memberSaved": "Member saved.", "needMemberName": "Please enter a member name.", "confirmDelMember": "Delete this member? Sales records are kept but unlinked.", "memberDeleted": "Member deleted.", "exportWarn": "The export contains customer personal data. Store it safely and do not share it casually. Export anyway?", "selectMember": "Member (optional — discount & points applied automatically)", "noMember": "Walk-in (no member)", "pointsRedeem": "Redeem points for discount (points)", "pointsBalance": "Points balance", "pointsEarned": "Points earned", "pointsUsed": "Points used", "memberDiscount": "Member discount", "pointsDiscount": "Points discount", "tierNormal": "Regular", "tierSilver": "Silver", "tierGold": "Gold", "tierCustom": "Custom", "membersEmpty": "No members yet — add the first one above.", "memberHistoryEmpty": "This member has no purchases yet.", "waTitle": "WhatsApp ordering (message builder · paste-to-parse · order status)", "waSub": "Build an order message from the basket and send it yourself via a wa.me link. Paste the customer's order text back to parse it into the basket. Nothing is sent automatically and no account passwords are collected.", "waPhone": "Shop WhatsApp number (852 prefix optional)", "waGen": "Build order message from basket", "waCopy": "Copy message", "waOpen": "Open WhatsApp to send (you tap send)", "waMsgLabel": "Order message (editable)", "waPasteLabel": "Paste the customer's order text to parse into the basket", "waParse": "Parse and create order", "waPickup": "Pickup time (optional)", "waTerms": "Follow WhatsApp's official terms: only message customers who agreed to be contacted; no bulk spam. This is not an automated bulk-messaging tool.", "orderNo": "Order no.", "orderStatus": "Status", "stPending": "Pending", "stConfirmed": "Confirmed", "stPicked": "Picked up", "stCancelled": "Cancelled", "orderLoad": "Load into basket", "orderDelete": "Delete order", "parseOk": "Parsed into the basket — please check each quantity and price.", "parseUnmatched": "These lines could not be parsed — please check and add manually:", "parseNone": "No products could be parsed. Check the format (one per line: product name ×qty).", "needBasketWa": "Basket is empty — add products before building a message.", "ordersEmpty": "No WhatsApp orders yet.", "waOrderGreeting": "Hello, I would like to order:", "waOrderTotal": "Estimated total", "waPickupLabel": "Pickup time", "waCopied": "Message copied.", "shopSettings": "Shop & receipt settings · points rules", "shopName": "Shop name (shown on receipt)", "shopAddr": "Shop address (optional)", "shopPhone": "Shop phone (optional)", "pointsEvery": "Spend HK$ ___ to earn 1 point", "pointValue": "1 point = HK$ ___ discount", "shopSave": "Save shop settings", "shopSaved": "Shop settings saved.", "aiTitle": "AI sales-insight guide (optional · off by default)", "aiSub": "Cashier, inventory, members and orders do not use AI, and business/customer data never leaves this device. This only builds an anonymised summary (no names, phones or individual sales) for you to paste into an AI tool yourself, each time with your consent. Nothing connects or sends automatically.", "aiProviders": "Recommended order: 1) Local first (best privacy, fully on-device): Ollama, LM Studio (runs on your own computer, nothing uploaded; mind hardware and model download size). 2) Cloud free tiers (no-card first; quotas per official sites — verify before signing up), e.g. Groq, OpenRouter free models. 3) Paid providers are optional only, at your own cost with charges stated. Up to 5 bring-your-own keys; keys stay on this device and are stripped from exports.", "aiConsent": "I understand the summary is anonymised and I agree to paste it into my chosen AI tool myself (consent each time)", "aiSummaryBtn": "Generate anonymised summary", "aiCopySummary": "Copy summary", "aiKeyLabel": "Bring-your-own AI key slots (max 5, on-device only)", "aiSaveKeys": "Save key slots (on-device only)", "aiSaved": "Key slots saved on this device; exports strip them.", "aiNeedConsent": "Please tick the per-use consent first.", "aiSummaryTitle": "Anonymised sales summary (no personal data)", "adFreeDemo": "Paid ad-free (demo toggle, no payment taken)", "receiptWa": "Share receipt via WhatsApp (you tap send)", "memberLabel": "Member", "pickupLabel": "Pickup", "catalogNote": "Catalogue message: the customer replies with quantities; the owner pastes it back to parse.",
 sampleCatDrink:"Drinks",sampleCatFood:"Food",sampleCatDaily:"Daily goods"}};
 
 const LS_KEY="smallShopCashier.v1";
@@ -464,18 +732,22 @@ const NOTE_BTNS=[2000,5000,10000,50000,100000];
 let uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function sampleProducts(){const t=I18N[state?.lang||"zh-Hant"]||I18N["zh-Hant"];
   return [
-   {id:uid(),name:"凍檸茶",priceCents:1800,cat:t.sampleCatDrink,color:"#e8862e",stock:24,low:5},
+   {id:uid(),name:"凍檸茶",priceCents:1800,cat:t.sampleCatDrink,color:"#e8862e",stock:24,low:5,sku:"DRK-001",costCents:700,supplier:""},
    {id:uid(),name:"奶茶",priceCents:1600,cat:t.sampleCatDrink,color:"#b07a45",stock:18,low:5},
    {id:uid(),name:"可樂",priceCents:900,cat:t.sampleCatDrink,color:"#c0392b",stock:36,low:6},
    {id:uid(),name:"礦泉水",priceCents:700,cat:t.sampleCatDrink,color:"#2e86c1",stock:4,low:6},
    {id:uid(),name:"菠蘿包",priceCents:900,cat:t.sampleCatFood,color:"#d4a017",stock:15,low:5},
-   {id:uid(),name:"蛋撻",priceCents:800,cat:t.sampleCatFood,color:"#e6b325",stock:12,low:5},
+   {id:uid(),name:"蛋撻",priceCents:800,cat:t.sampleCatFood,color:"#e6b325",stock:12,low:5,sku:"FOD-002",costCents:350,supplier:""},
    {id:uid(),name:"魚蛋（串）",priceCents:1200,cat:t.sampleCatFood,color:"#0e6b4f",stock:null,low:5},
    {id:uid(),name:"紙巾",priceCents:500,cat:t.sampleCatDaily,color:"#7d8a99",stock:40,low:8},
    {id:uid(),name:"膠袋",priceCents:100,cat:t.sampleCatDaily,color:"#5d8a66",stock:null,low:5}];}
 let state=null;
-function defaultState(){return {lang:"zh-Hant",mode:"simple",font:"normal",contrast:false,motion:false,elder:false,speakAuto:false,adClosed:false,pinHash:null,products:[],sales:[],cat:"__all"};}
-function load(){try{const raw=localStorage.getItem(LS_KEY);state=raw?{...defaultState(),...JSON.parse(raw)}:defaultState();}catch(e){state=defaultState();}
+function defaultState(){return {lang:"zh-Hant",mode:"simple",font:"normal",contrast:false,motion:false,elder:false,speakAuto:false,adClosed:false,pinHash:null,products:[],sales:[],members:[],orders:[],stockMoves:[],shop:{name:"",address:"",phone:"",waPhone:""},settings:{pointsEveryCents:1000,pointValueCents:10,blockOutOfStock:false,adFreeDemo:false},seq:1,cat:"__all"};}
+function load(){try{const raw=localStorage.getItem(LS_KEY);const parsed=raw?JSON.parse(raw):null;
+    state=parsed?{...defaultState(),...parsed}:defaultState();
+    const mig=migrateBackup({products:state.products||[],sales:state.sales||[],members:state.members,orders:state.orders,stockMoves:state.stockMoves,shop:state.shop,settings:state.settings,seq:state.seq});
+    if(mig){state.products=mig.products;state.members=mig.members;state.orders=mig.orders;state.stockMoves=mig.stockMoves;state.shop=mig.shop;state.settings=mig.settings;state.seq=mig.seq;}
+  }catch(e){state=defaultState();}
   if(!state.products||!state.products.length)state.products=sampleProducts();}
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
 let basket=[]; // {id,name,priceCents,cat,qty}
@@ -484,7 +756,13 @@ const $=id=>document.getElementById(id);
 const t=k=>(I18N[state.lang]&&I18N[state.lang][k])||I18N["zh-Hant"][k]||k;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg){document.querySelectorAll(".toast").forEach(e=>e.remove());const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),3200);$("liveRegion").textContent=msg;}
-function totals(){return calcTotals(basket,parseFloat($("discountPct").value)||0,parseMoneyToCents($("discountAmt").value)||0,$("serviceOn").checked);}
+function totals(){const sub=basket.reduce((s,i)=>s+i.priceCents*i.qty,0);
+  const m=(typeof currentMember==="function")?currentMember():null;
+  const memberDiscount=m?Math.round(sub*(m.discountPct||0)/100):0;
+  const wanted=parseInt(($("pointsUse")||{}).value,10)||0;
+  const pr=m?pointsRedeem(m.points||0,wanted,state.settings.pointValueCents,Math.max(0,sub-memberDiscount)):{pointsUsed:0,discountCents:0};
+  const base=calcTotals(basket,parseFloat($("discountPct").value)||0,parseMoneyToCents($("discountAmt").value)||0,$("serviceOn").checked,memberDiscount+pr.discountCents);
+  return {...base,memberDiscount,pointsDiscount:pr.discountCents,pointsUsed:pr.pointsUsed};}
 
 function applySettings(){
   document.documentElement.lang=state.lang==="en"?"en":state.lang==="zh-Hans"?"zh-Hans":"zh-Hant-HK";
@@ -496,7 +774,7 @@ function applySettings(){
   $("modeSimple").setAttribute("aria-pressed",state.mode==="simple");
   $("modeAdv").setAttribute("aria-pressed",state.mode==="adv");
   $("advArea").hidden=state.mode!=="adv";
-  $("adSlot").style.display=(state.adClosed||state.elder)?"none":"flex";
+  $("adSlot").style.display=(state.adClosed||state.elder||(state.settings&&state.settings.adFreeDemo))?"none":"flex";
   $("setElder").checked=state.elder;$("setContrast").checked=state.contrast;
   $("setMotion").checked=state.motion;$("setSpeak").checked=state.speakAuto;
   $("fontSel").value=state.font;
@@ -523,6 +801,9 @@ function renderProducts(){
 }
 function addToBasket(id){const p=state.products.find(x=>x.id===id);if(!p)return;
   const it=basket.find(i=>i.id===id);
+  if(p.stock!==null&&p.stock!==undefined&&p.stock-((it&&it.qty)||0)<=0){
+    if(state.settings.blockOutOfStock){toast(t("outStockBlocked"));return;}
+    toast(t("outStockWarn"));}
   if(it)it.qty++;else basket.push({id:p.id,name:p.name,priceCents:p.priceCents,cat:p.cat||"",qty:1});
   renderAll();}
 function renderBasket(){
@@ -538,7 +819,9 @@ function renderBasket(){
   const tt=totals();
   $("totalsBox").innerHTML=`
     <div class="row"><span>${t("subtotal")}</span><span>${fmt(tt.subtotal)}</span></div>
-    ${tt.discount?`<div class="row"><span>${t("discount")}</span><span>−${fmt(tt.discount)}</span></div>`:""}
+    ${tt.memberDiscount?`<div class="row"><span>${t("memberDiscount")}</span><span>−${fmt(tt.memberDiscount)}</span></div>`:""}
+    ${tt.pointsDiscount?`<div class="row"><span>${t("pointsDiscount")} (${tt.pointsUsed})</span><span>−${fmt(tt.pointsDiscount)}</span></div>`:""}
+    ${(tt.discount-(tt.memberDiscount||0)-(tt.pointsDiscount||0))>0?`<div class="row"><span>${t("discount")}</span><span>−${fmt(tt.discount-(tt.memberDiscount||0)-(tt.pointsDiscount||0))}</span></div>`:""}
     ${tt.service?`<div class="row"><span>${t("service")}</span><span>+${fmt(tt.service)}</span></div>`:""}
     <div class="row grand"><span>${t("total")}</span><span>${fmt(tt.total)}</span></div>`;
 }
@@ -571,12 +854,13 @@ function renderToday(){
     :`<p style="color:var(--muted)">${t("noLow")}</p>`;
 }
 function renderAdv(){
-  $("productTable").innerHTML=`<table><thead><tr><th>${t("pName")}</th><th>${t("pPrice")}</th><th>${t("pCat")}</th><th>${t("pStock")}</th><th></th></tr></thead><tbody>${
-    state.products.map(p=>`<tr><td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${esc(p.color||"#0e6b4f")};vertical-align:-2px"></span> ${esc(p.name)}</td><td>${fmt(p.priceCents)}</td><td>${esc(p.cat||t("uncat"))}</td><td>${p.stock??"—"}</td>
-    <td><button data-edit="${p.id}">${t("edit")}</button> <button data-del="${p.id}" class="dangerbtn">${t("del")}</button></td></tr>`).join("")}</tbody></table>`;
+  $("productTable").innerHTML=`<div class="scrollx"><table><thead><tr><th>${t("pName")}</th><th>${t("sku")}</th><th>${t("pPrice")}</th><th>${t("costPrice")}</th><th>${t("pCat")}</th><th>${t("pStock")}</th><th>${t("supplier")}</th><th></th></tr></thead><tbody>${
+    state.products.map(p=>`<tr><td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${esc(p.color||"#0e6b4f")};vertical-align:-2px"></span> ${esc(p.name)}</td><td>${esc(p.sku||"—")}</td><td>${fmt(p.priceCents)}</td><td>${p.costCents?fmt(p.costCents):"—"}</td><td>${esc(p.cat||t("uncat"))}</td><td>${p.stock??"—"}</td><td>${esc(p.supplier||"—")}</td>
+    <td><button data-edit="${p.id}">${t("edit")}</button> <button data-del="${p.id}" class="dangerbtn">${t("del")}</button></td></tr>`).join("")}</tbody></table></div>`;
   $("productTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const p=state.products.find(x=>x.id===b.dataset.edit);if(!p)return;
     $("pEditId").value=p.id;$("pName").value=p.name;$("pPrice").value=(p.priceCents/100);$("pCat").value=p.cat||"";$("pColor").value=p.color||"#0e6b4f";
-    $("pStock").value=p.stock??"";$("pLow").value=p.low??5;$("pName").focus();});
+    $("pStock").value=p.stock??"";$("pLow").value=p.low??5;$("pSku").value=p.sku||"";
+    $("pCost").value=p.costCents?(p.costCents/100):"";$("pSupplier").value=p.supplier||"";$("pName").focus();});
   $("productTable").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!confirm(t("confirmDel")))return;
     state.products=state.products.filter(x=>x.id!==b.dataset.del);save();renderAll();});
   // report
@@ -598,36 +882,145 @@ function renderHistory(){
     ${rows.map(s=>`<tr><td>${new Date(s.ts).toLocaleString()}</td><td>${s.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")}</td><td>${fmt(s.total)}</td><td>${t("m_"+s.method)}</td></tr>`).join("")}</tbody></table>`
     :`<p class="empty">${t("historyEmpty")}</p>`;
 }
-function renderAll(){applySettings();renderCats();renderProducts();renderBasket();renderPay();renderToday();if(state.mode==="adv")renderAdv();}
+function renderAll(){applySettings();renderCats();renderProducts();renderMemberSelect();renderBasket();renderPay();renderToday();renderOrders();if(state.mode==="adv"){renderAdv();renderInventory();renderMembers();renderShopSettings();renderAiSlots();}}
 function speak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang=state.lang==="en"?"en-US":state.lang==="zh-Hans"?"zh-CN":"zh-HK";speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function speakTotals(){const tt=totals();let msg=`${t("speakTotal")} ${fmt(tt.total)}`;
   if(method==="cash"&&paidCents>0){const d=paidCents-tt.total;msg+=d>=0?`，${t("speakChange")} ${fmt(d)}`:`，${t("speakShort")} ${fmt(-d)}`;}
   $("liveRegion").textContent=msg;speak(msg);}
 function receiptText(sale){
   const s=sale||lastSale;if(!s)return "";
-  const lines=[t("appName"),"------------------------------",`${t("time")}：${new Date(s.ts).toLocaleString()}`,""];
-  for(const i of s.items)lines.push(`${i.name} ×${i.qty}　${fmt(i.priceCents*i.qty)}`);
-  lines.push("------------------------------",`${t("subtotal")}：${fmt(s.subtotal)}`);
-  if(s.discount)lines.push(`${t("discount")}：−${fmt(s.discount)}`);
-  if(s.service)lines.push(`${t("service")}：+${fmt(s.service)}`);
-  lines.push(`${t("total")}：${fmt(s.total)}`,`${t("method")}：${t("m_"+s.method)}`);
-  if(s.method==="cash"){lines.push(`${t("paid")}：${fmt(s.paid)}`,`${t("change")}：${fmt(s.change||0)}`);
-    const pieces=breakChange(s.change||0);if(pieces.length)lines.push(pieces.map(p=>`${denomLabel(p.denom)} × ${p.count}`).join("　"));}
-  lines.push("",t("receiptNote"),t("thankYou"));
-  return lines.join("\n");}
+  const L={};["appName","orderNo","time","memberLabel","subtotal","memberDiscount","pointsDiscount","discount","service","total","method","paid","change","pointsUsed","pointsEarned","pointsBalance","pickupLabel","receiptNote","thankYou"].forEach(k=>L[k]=t(k));
+  L.member=L.memberLabel;L.pickup=L.pickupLabel;
+  METHODS.forEach(m=>L["m_"+m]=t("m_"+m));
+  return buildReceipt(s,state.shop,L);}
 function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 
 function checkout(){
   if(!basket.length){toast(t("needBasket"));return;}
+  if(state.settings.blockOutOfStock){
+    const over=basket.find(i=>{const p=state.products.find(x=>x.id===i.id);
+      return p&&p.stock!==null&&p.stock!==undefined&&i.qty>p.stock;});
+    if(over){toast(t("outStockBlocked")+" "+over.name);return;}}
   const tt=totals();
   if(method==="cash"&&paidCents<tt.total){toast(t("needPaid"));return;}
-  const sale={id:uid(),ts:Date.now(),items:basket.map(i=>({...i})),subtotal:tt.subtotal,discount:tt.discount,service:tt.service,total:tt.total,method,paid:method==="cash"?paidCents:tt.total,change:method==="cash"?paidCents-tt.total:0};
+  const m=currentMember();
+  const earned=m?pointsEarned(tt.total,state.settings.pointsEveryCents):0;
+  const order=currentOrderId?state.orders.find(o=>o.id===currentOrderId):null;
+  const sale={id:uid(),orderNo:order?order.orderNo:makeOrderNo(Date.now(),state.seq++),ts:Date.now(),
+    items:basket.map(i=>({...i})),subtotal:tt.subtotal,discount:tt.discount,
+    memberDiscount:tt.memberDiscount||0,pointsDiscount:tt.pointsDiscount||0,
+    service:tt.service,total:tt.total,method,paid:method==="cash"?paidCents:tt.total,
+    change:method==="cash"?paidCents-tt.total:0,
+    memberId:m?m.id:null,memberName:m?m.name:"",pointsUsed:tt.pointsUsed||0,pointsEarned:earned,
+    pointsBalance:m?Math.max(0,(m.points||0)-(tt.pointsUsed||0)+earned):null,
+    pickup:order?order.pickup:""};
   state.sales.push(sale);lastSale=sale;
   state.products=applyStock(state.products,sale.items,-1);
-  basket=[];paidCents=0;$("paidInput").value="";$("discountPct").value="0";$("discountAmt").value="0";$("serviceOn").checked=false;
+  for(const i of sale.items){const p=state.products.find(x=>x.id===i.id);
+    if(p&&p.stock!==null&&p.stock!==undefined)
+      state.stockMoves.push({id:uid(),ts:sale.ts,type:"sale",productId:i.id,name:i.name,qty:-i.qty,note:sale.orderNo});}
+  if(m)m.points=sale.pointsBalance;
+  if(order&&order.status==="pending")order.status="confirmed";
+  basket=[];paidCents=0;currentOrderId=null;
+  $("paidInput").value="";$("discountPct").value="0";$("discountAmt").value="0";$("serviceOn").checked=false;$("pointsUse").value="0";
   save();renderAll();
-  toast(`${t("done")}：${fmt(sale.total)}${sale.change?`，${t("change")} ${fmt(sale.change)}`:""}`);
+  toast(`${t("done")} ${sale.orderNo}：${fmt(sale.total)}${sale.change?`，${t("change")} ${fmt(sale.change)}`:""}${earned?`，${t("pointsEarned")} ${earned}`:""}`);
   if(state.speakAuto)speak(`${t("speakTotal")} ${fmt(sale.total)}${sale.change?`，${t("speakChange")} ${fmt(sale.change)}`:""}`);
+}
+
+let currentMemberId="", currentOrderId=null;
+function currentMember(){return state.members.find(m=>m.id===currentMemberId)||null;}
+function renderMemberSelect(){
+  const sel=$("memberSel");if(!sel)return;
+  sel.innerHTML=`<option value="">${t("noMember")}</option>`+state.members.map(m=>
+    `<option value="${m.id}">${esc(m.name)} · ${t("points")} ${m.points||0}${m.discountPct?` · −${m.discountPct}%`:""}</option>`).join("");
+  sel.value=currentMemberId;
+}
+function memberSpent(id){return state.sales.filter(s=>s.memberId===id).reduce((a,s)=>a+s.total,0);}
+function renderMembers(){
+  const box=$("membersBox");if(!box)return;
+  const q=($("mbSearch").value||"").trim().toLowerCase();
+  const rows=state.members.filter(m=>!q||m.name.toLowerCase().includes(q)||(m.phone||"").includes(q));
+  box.innerHTML=rows.length?`<table><thead><tr><th>${t("memberName")}</th><th>${t("memberPhone")}</th><th>${t("memberTier")}</th><th>${t("memberDiscountPct")}</th><th>${t("points")}</th><th>${t("memberSpent")}</th><th></th></tr></thead><tbody>${
+    rows.map(m=>`<tr><td>${esc(m.name)}${m.birthdayMonth?` <span class="badge">🎂 ${m.birthdayMonth}</span>`:""}</td><td>${esc(m.phone||"—")}</td>
+    <td>${t("tier"+m.tier.charAt(0).toUpperCase()+m.tier.slice(1))}</td><td>${m.discountPct||0}%</td><td>${m.points||0}</td><td>${fmt(memberSpent(m.id))}</td>
+    <td><button data-mhist="${m.id}">${t("memberHistory")}</button> <button data-medit="${m.id}">${t("edit")}</button> <button data-mdel="${m.id}" class="dangerbtn">${t("del")}</button></td></tr>`).join("")}</tbody></table>`
+    :`<p class="empty">${t("membersEmpty")}</p>`;
+  box.querySelectorAll("[data-medit]").forEach(b=>b.onclick=()=>{const m=state.members.find(x=>x.id===b.dataset.medit);if(!m)return;
+    $("mbEditId").value=m.id;$("mbName").value=m.name;$("mbPhone").value=m.phone||"";$("mbTier").value=m.tier||"normal";
+    $("mbDiscount").value=m.discountPct||0;$("mbBirthday").value=m.birthdayMonth||"";$("mbPoints").value=m.points||0;$("mbNote").value=m.note||"";$("mbName").focus();});
+  box.querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{if(!confirm(t("confirmDelMember")))return;
+    state.members=state.members.filter(x=>x.id!==b.dataset.mdel);
+    if(currentMemberId===b.dataset.mdel)currentMemberId="";
+    save();renderAll();toast(t("memberDeleted"));});
+  box.querySelectorAll("[data-mhist]").forEach(b=>b.onclick=()=>{
+    const m=state.members.find(x=>x.id===b.dataset.mhist);
+    const rows2=[...state.sales].reverse().filter(s=>s.memberId===b.dataset.mhist).slice(0,30);
+    $("memberHistoryBox").innerHTML=`<h3>${esc(m?m.name:"")} · ${t("memberHistory")}</h3>`+(rows2.length?
+      `<div class="scrollx"><table><thead><tr><th>${t("time")}</th><th>${t("orderNo")}</th><th>${t("products")}</th><th>${t("total")}</th><th>${t("points")}</th></tr></thead><tbody>${
+      rows2.map(s=>`<tr><td>${new Date(s.ts).toLocaleString()}</td><td>${esc(s.orderNo||"—")}</td><td>${s.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")}</td><td>${fmt(s.total)}</td><td>+${s.pointsEarned||0} / −${s.pointsUsed||0}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="empty">${t("memberHistoryEmpty")}</p>`);});
+}
+function productOptions(sel){const cur=sel.value;
+  sel.innerHTML=state.products.map(p=>`<option value="${p.id}">${esc(p.name)}${p.sku?" ("+esc(p.sku)+")":""} · ${t("stock")} ${p.stock??"—"}</option>`).join("");
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
+function renderInventory(){
+  const box=$("invKpis");if(!box)return;
+  const v=inventoryValue(state.products);
+  box.innerHTML=[[t("stockValueCost"),fmt(v.costCents)],[t("stockValueRetail"),fmt(v.retailCents)],
+    [t("lowList"),lowStock(state.products).length]].map(([k,val])=>`<div class="kpi"><div class="v">${val}</div><div class="k">${k}</div></div>`).join("");
+  const low=lowStock(state.products);
+  $("invLowBox").innerHTML=low.length?`<p><strong>${t("lowList")}：</strong>${low.map(p=>`${esc(p.name)}（${t("stock")} ${p.stock} / ${t("pLow")} ${p.low??5}）`).join("、")}</p>`
+    :`<p style="color:var(--muted)">${t("noLow")}</p>`;
+  productOptions($("invProduct"));productOptions($("stProduct"));
+  const moves=[...state.stockMoves].reverse().slice(0,20);
+  const typeLabel={receive:t("moveReceive"),adjust:t("moveAdjust"),sale:t("moveSale"),undo:t("moveUndo")};
+  $("stockMovesBox").innerHTML=moves.length?`<table><thead><tr><th>${t("time")}</th><th>${t("products")}</th><th>${t("orderStatus")}</th><th>${t("qty")}</th><th>${t("supplier")}</th></tr></thead><tbody>${
+    moves.map(mv=>`<tr><td>${new Date(mv.ts).toLocaleString()}</td><td>${esc(mv.name||"")}</td><td>${typeLabel[mv.type]||esc(mv.type)}</td><td>${mv.qty>0?"+":""}${mv.qty}${mv.type==="adjust"?` (${mv.before}→${mv.after})`:""}</td><td>${esc(mv.supplier||mv.note||"—")}</td></tr>`).join("")}</tbody></table>`
+    :`<p class="empty">${t("historyEmpty")}</p>`;
+}
+function renderOrders(){
+  const box=$("ordersBox");if(!box)return;
+  const rows=[...state.orders].reverse().slice(0,30);
+  box.innerHTML=rows.length?rows.map(o=>`<div class="orderrow">
+    <div class="grow"><strong>${esc(o.orderNo)}</strong> <span class="badge status-${esc(o.status)}">${t("st"+o.status.charAt(0).toUpperCase()+o.status.slice(1))}</span>
+    <div>${o.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")} · ${fmt(o.totalCents)}</div>
+    <div style="color:var(--muted)">${new Date(o.ts).toLocaleString()}${o.pickup?` · ${t("pickupLabel")} ${esc(o.pickup)}`:""}</div></div>
+    <label class="sr-only" for="ost-${o.id}">${t("orderStatus")}</label>
+    <select id="ost-${o.id}" data-ostatus="${o.id}">
+      ${["pending","confirmed","picked","cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${t("st"+s.charAt(0).toUpperCase()+s.slice(1))}</option>`).join("")}
+    </select>
+    <button data-oload="${o.id}">${t("orderLoad")}</button>
+    <button data-odel="${o.id}" class="dangerbtn">${t("orderDelete")}</button></div>`).join("")
+    :`<p class="empty">${t("ordersEmpty")}</p>`;
+  box.querySelectorAll("[data-ostatus]").forEach(sel=>sel.onchange=()=>{
+    const o=state.orders.find(x=>x.id===sel.dataset.ostatus);if(o){o.status=sel.value;save();renderOrders();}});
+  box.querySelectorAll("[data-oload]").forEach(b=>b.onclick=()=>{
+    const o=state.orders.find(x=>x.id===b.dataset.oload);if(!o)return;
+    basket=o.items.map(i=>({...i}));currentOrderId=o.id;renderAll();toast(t("parseOk"));});
+  box.querySelectorAll("[data-odel]").forEach(b=>b.onclick=()=>{
+    state.orders=state.orders.filter(x=>x.id!==b.dataset.odel);save();renderOrders();});
+}
+function fillIfIdle(id,val){const el=$(id);if(el&&document.activeElement!==el)el.value=val;}
+function renderShopSettings(){
+  fillIfIdle("shopName",state.shop.name||"");fillIfIdle("shopAddr",state.shop.address||"");
+  fillIfIdle("shopPhone",state.shop.phone||"");fillIfIdle("shopWa",state.shop.waPhone||"");
+  fillIfIdle("waPhone",state.shop.waPhone||"");
+  fillIfIdle("pointsEvery",(state.settings.pointsEveryCents/100).toString());
+  fillIfIdle("pointValue",(state.settings.pointValueCents/100).toString());
+  $("setBlockOut").checked=!!state.settings.blockOutOfStock;
+  $("setAdFree").checked=!!state.settings.adFreeDemo;
+}
+const AI_KEY_LS="shopTill.aiKeys.v1";
+function renderAiSlots(){
+  const box=$("aiSlots");if(!box||box.children.length)return;
+  let saved=[];try{saved=JSON.parse(localStorage.getItem(AI_KEY_LS)||"[]");}catch(e){}
+  box.innerHTML=Array.from({length:5},(_,i)=>`<div class="formgrid">
+    <div><label for="aiProv${i}">Agent ${i+1}</label><select id="aiProv${i}" class="aiProv">
+      ${["Ollama (local)","LM Studio (local)","Groq (free tier*)","OpenRouter (free models*)","Paid provider (optional)","Custom"].map(p=>`<option ${saved[i]&&saved[i].provider===p?"selected":""}>${p}</option>`).join("")}
+    </select></div>
+    <div><label for="aiKey${i}">Key ${i+1}</label><input id="aiKey${i}" class="aiKey" type="password" autocomplete="off" value="${esc(saved[i]?saved[i].key||"":"")}"></div>
+  </div>`).join("");
 }
 
 function bind(){
@@ -648,13 +1041,19 @@ function bind(){
   $("paidClearBtn").onclick=()=>{paidCents=0;$("paidInput").value="";renderPay();};
   $("clearBasketBtn").onclick=()=>{basket=[];renderAll();toast(t("cleared"));};
   $("holdBtn").onclick=()=>{if(!basket.length){toast(t("needBasket"));return;}
-    held={basket:basket.map(i=>({...i})),discountPct:$("discountPct").value,discountAmt:$("discountAmt").value,serviceOn:$("serviceOn").checked};
+    held={basket:basket.map(i=>({...i})),discountPct:$("discountPct").value,discountAmt:$("discountAmt").value,serviceOn:$("serviceOn").checked,memberId:currentMemberId,pointsUse:$("pointsUse").value,orderId:currentOrderId};
     basket=[];$("discountPct").value="0";$("discountAmt").value="0";$("serviceOn").checked=false;renderAll();toast(t("held"));};
   $("resumeBtn").onclick=()=>{if(!held){toast(t("noHold"));return;}
-    basket=held.basket;$("discountPct").value=held.discountPct;$("discountAmt").value=held.discountAmt;$("serviceOn").checked=held.serviceOn;held=null;renderAll();toast(t("resumed"));};
+    basket=held.basket;$("discountPct").value=held.discountPct;$("discountAmt").value=held.discountAmt;$("serviceOn").checked=held.serviceOn;currentMemberId=held.memberId||"";$("pointsUse").value=held.pointsUse||"0";currentOrderId=held.orderId||null;held=null;renderAll();toast(t("resumed"));};
   $("checkoutBtn").onclick=checkout;
   $("undoSaleBtn").onclick=()=>{const s=state.sales.pop();if(!s){toast(t("noSale"));return;}
-    state.products=applyStock(state.products,s.items,+1);if(lastSale&&lastSale.id===s.id)lastSale=state.sales[state.sales.length-1]||null;
+    state.products=applyStock(state.products,s.items,+1);
+    for(const i of s.items){const p=state.products.find(x=>x.id===i.id);
+      if(p&&p.stock!==null&&p.stock!==undefined)
+        state.stockMoves.push({id:uid(),ts:Date.now(),type:"undo",productId:i.id,name:i.name,qty:i.qty,note:s.orderNo||""});}
+    if(s.memberId){const m=state.members.find(x=>x.id===s.memberId);
+      if(m)m.points=Math.max(0,(m.points||0)-(s.pointsEarned||0)+(s.pointsUsed||0));}
+    if(lastSale&&lastSale.id===s.id)lastSale=state.sales[state.sales.length-1]||null;
     save();renderAll();toast(t("undone"));};
   $("receiptBtn").onclick=()=>{if(!lastSale)lastSale=state.sales[state.sales.length-1]||null;
     if(!lastSale){toast(t("noSale"));return;}
@@ -663,15 +1062,16 @@ function bind(){
   $("receiptCopyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(receiptText());toast(t("copied"));}catch(e){toast(receiptText());}};
   $("receiptPrintBtn").onclick=()=>{$("receiptPrint").textContent=receiptText();window.print();};
   $("exportCsvBtn").onclick=()=>download("sales-"+dayKey(Date.now())+".csv",salesToCsv(state.sales),"text/csv;charset=utf-8");
-  $("exportJsonBtn").onclick=()=>download("shoptill-backup-"+dayKey(Date.now())+".json",JSON.stringify({app:"small-shop-cashier",version:1,exportedAt:new Date().toISOString(),products:state.products,sales:state.sales},null,2),"application/json");
+  $("exportJsonBtn").onclick=()=>download("shoptill-backup-"+dayKey(Date.now())+".json",JSON.stringify(stripSecrets({app:"small-shop-cashier",version:2,exportedAt:new Date().toISOString(),products:state.products,sales:state.sales,members:state.members,orders:state.orders,stockMoves:state.stockMoves,shop:state.shop,settings:state.settings,seq:state.seq}),null,2),"application/json");
   $("pSave").onclick=()=>{const name=$("pName").value.trim();const price=parseMoneyToCents($("pPrice").value);
     if(!name||price===null||price<0){toast(t("needNamePrice"));return;}
     const stockRaw=$("pStock").value.trim();const stock=stockRaw===""?null:Math.max(0,parseInt(stockRaw,10)||0);
-    const data={name,priceCents:price,cat:$("pCat").value.trim(),color:$("pColor").value,stock,low:Math.max(0,parseInt($("pLow").value,10)||0)};
+    const data={name,priceCents:price,cat:$("pCat").value.trim(),color:$("pColor").value,stock,low:Math.max(0,parseInt($("pLow").value,10)||0),sku:$("pSku").value.trim(),costCents:parseMoneyToCents($("pCost").value)||0,supplier:$("pSupplier").value.trim()};
     const editId=$("pEditId").value;
     if(editId){const p=state.products.find(x=>x.id===editId);if(p)Object.assign(p,data);}
     else state.products.push({id:uid(),...data});
     $("pEditId").value="";$("pName").value="";$("pPrice").value="";$("pCat").value="";$("pStock").value="";
+    $("pSku").value="";$("pCost").value="";$("pSupplier").value="";
     save();renderAll();toast(t("savedProduct"));};
   $("pCancelEdit").onclick=()=>{$("pEditId").value="";$("pName").value="";$("pPrice").value="";$("pCat").value="";$("pStock").value="";};
   $("bulkBtn").onclick=()=>{const r=parseBulk($("bulkText").value);
@@ -690,13 +1090,97 @@ function bind(){
   $("lockNowBtn").onclick=()=>{advUnlocked=false;state.mode="simple";save();renderAll();toast(t("locked"));};
   $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
     r.onload=()=>{try{const data=JSON.parse(r.result);
-      if(!Array.isArray(data.products)||!Array.isArray(data.sales))throw new Error("bad");
-      state.products=data.products;state.sales=data.sales;save();renderAll();toast(t("imported"));}
+      const mig=migrateBackup(stripSecrets(data));if(!mig)throw new Error("bad");
+      state.products=mig.products;state.sales=mig.sales;state.members=mig.members;state.orders=mig.orders;
+      state.stockMoves=mig.stockMoves;state.shop=mig.shop;state.settings=mig.settings;state.seq=mig.seq;
+      currentMemberId="";currentOrderId=null;save();renderAll();toast(t("imported"));}
       catch(err){toast(t("importBad"));}};
     r.readAsText(f);};
   $("wipeBtn").onclick=()=>{if(!confirm(t("wipeConfirm")))return;
-    localStorage.removeItem(LS_KEY);basket=[];held=null;paidCents=0;lastSale=null;advUnlocked=false;
+    localStorage.removeItem(LS_KEY);try{localStorage.removeItem(AI_KEY_LS);}catch(e){}basket=[];held=null;paidCents=0;lastSale=null;advUnlocked=false;currentMemberId="";currentOrderId=null;$("aiSlots").innerHTML="";
     state=defaultState();state.products=sampleProducts();save();renderAll();toast(t("wiped"));};
+  // ---- v2: members / inventory / WhatsApp / shop / AI ----
+  $("memberSel").onchange=e=>{currentMemberId=e.target.value;renderBasket();renderPay();};
+  $("pointsUse").oninput=()=>{renderBasket();renderPay();};
+  $("mbSave").onclick=()=>{const name=$("mbName").value.trim();
+    if(!name){toast(t("needMemberName"));return;}
+    const bday=parseInt($("mbBirthday").value,10);
+    const data={name,phone:$("mbPhone").value.trim(),tier:$("mbTier").value,
+      discountPct:Math.min(100,Math.max(0,parseFloat($("mbDiscount").value)||0)),
+      birthdayMonth:bday>=1&&bday<=12?bday:null,
+      points:Math.max(0,parseInt($("mbPoints").value,10)||0),note:$("mbNote").value.trim()};
+    const editId=$("mbEditId").value;
+    if(editId){const m=state.members.find(x=>x.id===editId);if(m)Object.assign(m,data);}
+    else state.members.push({id:uid(),createdAt:Date.now(),...data});
+    $("mbEditId").value="";$("mbName").value="";$("mbPhone").value="";$("mbDiscount").value="0";
+    $("mbBirthday").value="";$("mbPoints").value="0";$("mbNote").value="";
+    save();renderAll();toast(t("memberSaved"));};
+  $("mbCancel").onclick=()=>{$("mbEditId").value="";$("mbName").value="";$("mbPhone").value="";};
+  $("mbSearch").oninput=renderMembers;
+  $("mbExport").onclick=()=>{if(!confirm(t("exportWarn")))return;
+    download("members-"+dayKey(Date.now())+".csv",membersToCsv(state.members,state.sales),"text/csv;charset=utf-8");};
+  $("invReceiveBtn").onclick=()=>{const pid=$("invProduct").value;const qty=parseInt($("invQty").value,10);
+    if(!pid||!qty||qty<=0){toast(t("needProductQty"));return;}
+    const costRaw=$("invCost").value.trim();
+    const r=receiveStock(state.products,state.stockMoves,{id:uid(),ts:Date.now(),productId:pid,qty,
+      costCents:costRaw===""?null:(parseMoneyToCents(costRaw)??0),supplier:$("invSupplier").value.trim()});
+    state.products=r.products;state.stockMoves=r.moves;$("invQty").value="";
+    save();renderAll();toast(t("invSaved"));};
+  $("stBtn").onclick=()=>{const pid=$("stProduct").value;const counted=parseInt($("stCounted").value,10);
+    if(!pid||isNaN(counted)||counted<0){toast(t("needProductQty"));return;}
+    const r=adjustStock(state.products,state.stockMoves,{id:uid(),ts:Date.now(),productId:pid,counted,note:$("stNote").value.trim()});
+    state.products=r.products;state.stockMoves=r.moves;$("stCounted").value="";$("stNote").value="";
+    save();renderAll();toast(t("invSaved"));};
+  $("stockCsvBtn").onclick=()=>download("stock-"+dayKey(Date.now())+".csv",stockToCsv(state.products),"text/csv;charset=utf-8");
+  $("stockCsvFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{const parsed=parseStockCsv(r.result);let added=0,updated=0;
+      for(const item of parsed.items){
+        const ex=state.products.find(p=>(item.sku&&p.sku===item.sku)||p.name===item.name);
+        if(ex){Object.assign(ex,item);updated++;}
+        else{state.products.push({id:uid(),color:"#0e6b4f",...item});added++;}}
+      save();renderAll();
+      toast(`${t("bulkDone")}：+${added} / ${updated}${parsed.errors.length?`，${t("bulkErr")}${parsed.errors.join(",")}`:""}`);};
+    r.readAsText(f);};
+  $("shopSaveBtn").onclick=()=>{state.shop={name:$("shopName").value.trim(),address:$("shopAddr").value.trim(),
+      phone:$("shopPhone").value.trim(),waPhone:$("shopWa").value.trim()};
+    state.settings.pointsEveryCents=Math.max(0,parseMoneyToCents($("pointsEvery").value)||0);
+    state.settings.pointValueCents=Math.max(0,parseMoneyToCents($("pointValue").value)||0);
+    state.settings.blockOutOfStock=$("setBlockOut").checked;
+    state.settings.adFreeDemo=$("setAdFree").checked;
+    save();renderAll();toast(t("shopSaved"));};
+  $("setBlockOut").onchange=e=>{state.settings.blockOutOfStock=e.target.checked;save();};
+  $("setAdFree").onchange=e=>{state.settings.adFreeDemo=e.target.checked;save();applySettings();};
+  $("waGenBtn").onclick=()=>{if(!basket.length){toast(t("needBasketWa"));return;}
+    const tt=totals();
+    $("waMsg").value=buildOrderMessage({shopName:state.shop.name,items:basket,totalCents:tt.total,
+      pickup:$("waPickup").value?$("waPickup").value.replace("T"," "):"",
+      labels:{greeting:t("waOrderGreeting"),total:t("waOrderTotal"),pickup:t("waPickupLabel"),orderNo:t("orderNo")}});};
+  $("waCopyBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("waMsg").value);toast(t("waCopied"));}catch(e){$("waMsg").select();}};
+  $("waOpenBtn").onclick=()=>{state.shop.waPhone=$("waPhone").value.trim();save();
+    window.open(waLink($("waPhone").value,$("waMsg").value),"_blank","noopener");};
+  $("waParseBtn").onclick=()=>{const r=parseOrderText($("waPaste").value,state.products);
+    if(!r.matched.length){toast(t("parseNone"));return;}
+    const order={id:uid(),orderNo:makeOrderNo(Date.now(),state.seq++),ts:Date.now(),
+      items:r.matched,status:"pending",pickup:$("waPickup").value?$("waPickup").value.replace("T"," "):"",
+      totalCents:r.matched.reduce((a,i)=>a+i.priceCents*i.qty,0)};
+    state.orders.push(order);basket=r.matched.map(i=>({...i}));currentOrderId=order.id;
+    save();renderAll();
+    toast(t("parseOk")+(r.unmatched.length?" "+t("parseUnmatched")+r.unmatched.join("；"):""));};
+  $("receiptWaBtn").onclick=()=>{const m=lastSale&&state.members.find(x=>x.id===lastSale.memberId);
+    window.open(waLink(m?m.phone:"",receiptText()),"_blank","noopener");};
+  $("aiSaveKeysBtn").onclick=()=>{const slots=Array.from({length:5},(_,i)=>({
+      provider:$("aiProv"+i).value,key:$("aiKey"+i).value}));
+    try{localStorage.setItem(AI_KEY_LS,JSON.stringify(slots));}catch(e){}
+    toast(t("aiSaved"));};
+  $("aiSummaryBtn").onclick=()=>{if(!$("aiConsent").checked){toast(t("aiNeedConsent"));return;}
+    const s=anonymizedSummary(state.sales,state.products);
+    $("aiSummary").value=[t("aiSummaryTitle"),
+      t("kCount")+"（all）: "+s.saleCount,
+      t("sales")+": "+fmt(s.totalCents),
+      t("kAvg")+": "+fmt(s.avgSaleCents),
+      t("byCat")+": "+s.byCategory.map(c=>c.cat+" "+fmt(c.cents)).join("; "),
+      t("lowList")+": "+s.lowStockCount+" / "+s.productCount].join("\n");};
+  $("aiCopyBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("aiSummary").value);toast(t("copied"));}catch(e){$("aiSummary").select();}};
 }
 load();bind();renderAll();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){/* single-file offline: no SW file needed; page itself is self-contained */}
