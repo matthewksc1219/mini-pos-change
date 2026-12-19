@@ -4,7 +4,7 @@
 import hashlib, json, pathlib, re, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 DIST = ROOT / "dist"
 EXCLUDE_DIRS = {"dist", "__pycache__", ".git"}
 EXCLUDE_FILES = {"automation_report.md", "manifest.json"}
@@ -45,6 +45,7 @@ def main():
         rel = p.relative_to(ROOT)
         if any(d in rel.parts for d in EXCLUDE_DIRS): continue
         if rel.name in EXCLUDE_FILES and rel.parent == pathlib.Path("."): continue
+        if rel.suffix.lower() in {".zip", ".sha256"}: continue
         files.append(rel)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for rel in files:

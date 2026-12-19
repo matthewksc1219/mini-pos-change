@@ -1,16 +1,12 @@
-# ShopTill HK One-Stop v2.0.0 (working name)
+# 街坊小店一站式 ShopTill HK v2.0.1
 
 An all-in-one tool for Hong Kong neighbourhood shops and market stalls: big-button cashier with HKD change breakdown, inventory receiving/stocktake, member points, WhatsApp ordering, and e-receipts. Single `index.html`, works offline, data stays on the device.
 
 > **Honest limits**: this is an aid only. **It does not take payment, does not connect to Octopus / PayMe / FPS, and does not issue formal invoices**; it does not replace accounting software. E-payment is recorded only — collect with the official app. Receipts state "This is a shopping record, not a formal invoice." WhatsApp messages are sent by you via a wa.me link; nothing is sent automatically and no account passwords are collected.
 
-## Name candidates (Kenny to choose; check trademark/domain/social before adoption)
+## Name
 
-1. **街坊小店一站式 ShopTill HK** (recommended)
-2. 小店通 ShopMate HK
-3. 街坊掌櫃 CounterPal HK
-
-Repository stays `mini-pos-change` (visibility per GitHub settings; private pilot intended). Icon: deep-green tile, cream till, orange $ coin (`assets/`, multiple PNG sizes).
+**街坊小店一站式 ShopTill HK** (adopted by Kenny on 2026-12-19; trademark/domain/social checks still required before public promotion). Repository stays `mini-pos-change` (private pilot). Icon: deep-green tile, cream till, orange $ coin (`assets/`, multiple PNG sizes). Pilot pack: see `試點包/` (invitation templates, quick-start card, 7-day tasks, feedback questions, tracking sheet, success criteria, privacy one-pager, distribution checklist); pilot is not public and charges nothing.
 
 ## Features
 
