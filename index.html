@@ -107,6 +107,13 @@ dialog::backdrop{background:rgba(20,30,25,.5)}
 footer{color:var(--muted);text-align:center;padding:10px 20px 40px;font-size:.92rem}
 .empty{color:var(--muted);padding:18px 0;text-align:center}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:14px 24px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);z-index:50;max-width:92vw;text-align:center}
+html,body{overflow-x:clip;max-width:100%}
+img,video,input,select,textarea,button,table{max-width:100%}
+a{overflow-wrap:anywhere;word-break:break-word}
+.grid>*,.products>*,.paygrid>*,.methods>*,.kpis>*,.formgrid>*{min-width:0}
+.brand,.topbtns{min-width:0}
+#receiptText{overflow-wrap:anywhere}
+@media(max-width:640px){.wrap{padding:14px 14px 48px}.card{padding:18px 16px}.products{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.paygrid,.methods{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.kpis{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}}
 @media print{
   body *{visibility:hidden}
   #receiptPrint,#receiptPrint *{visibility:visible}
