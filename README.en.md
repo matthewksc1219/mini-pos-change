@@ -10,7 +10,7 @@ An all-in-one tool for Hong Kong neighbourhood shops and market stalls: big-butt
 2. 小店通 ShopMate HK
 3. 街坊掌櫃 CounterPal HK
 
-Repository stays `mini-pos-change` (private). Icon: deep-green tile, cream till, orange $ coin (`assets/`, multiple PNG sizes).
+Repository stays `mini-pos-change` (visibility per GitHub settings; private pilot intended). Icon: deep-green tile, cream till, orange $ coin (`assets/`, multiple PNG sizes).
 
 ## Features
 

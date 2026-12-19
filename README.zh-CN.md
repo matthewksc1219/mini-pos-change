@@ -10,7 +10,7 @@
 2. 小店通 ShopMate HK
 3. 街坊掌柜 CounterPal HK
 
-仓库名维持 `mini-pos-change`（私人仓库）。图标：深绿底＋米白收银机＋橙色 $ 硬币（`assets/` 多尺寸 PNG）。
+仓库名维持 `mini-pos-change`（可见度以 GitHub 设置为准，目标私人试点）。图标：深绿底＋米白收银机＋橙色 $ 硬币（`assets/` 多尺寸 PNG）。
 
 ## 功能
 
