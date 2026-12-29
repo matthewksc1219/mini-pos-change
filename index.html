@@ -370,6 +370,12 @@ label{max-width:100%}
           <button id="pinClearBtn" data-i18n="pinClear">清除 PIN</button>
           <button id="lockNowBtn" data-i18n="lockNow">立即鎖定進階</button>
         </div>
+        <p class="sub" data-i18n="encryptedHint">會員電話同營業資料敏感，備份存去雲端或交接俾其他人建議用加密備份；匯入加密檔要先填同一密碼。</p>
+        <label for="backupPass" data-i18n="backupPass">備份密碼（最少 8 字元，唔會儲存；唔記得就開唔返）</label>
+        <input id="backupPass" type="password" autocomplete="new-password">
+        <div class="btnrow">
+          <button id="exportEncryptedBtn" data-i18n="exportEncrypted">匯出加密備份</button>
+        </div>
         <label for="importFile" data-i18n="importLabel">匯入 JSON 備份（會覆蓋現有資料）</label>
         <input id="importFile" type="file" accept="application/json">
         <div class="btnrow">
@@ -471,13 +477,13 @@ function parseBulk(text){const out=[],errors=[];String(text).split(/\r?\n/).forE
   const stock=parts[4]!==undefined&&parts[4]!==""&&/^\d+$/.test(parts[4])?parseInt(parts[4],10):null;
   out.push({name:parts[0],priceCents:price,cat:parts[2]||"",color:/^#[0-9a-fA-F]{6}$/.test(parts[3]||"")?parts[3]:"#0e6b4f",stock,low:5});});
   return {items:out,errors};}
-function salesToCsv(sales){const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+function salesToCsv(sales){const esc=csvEsc;
   const head=["id","datetime","items","subtotal_hkd","discount_hkd","service_hkd","total_hkd","method","paid_hkd","change_hkd"];
   const lines=[head.join(",")];
   for(const s of sales){lines.push([s.id,new Date(s.ts).toISOString(),s.items.map(i=>i.name+" x"+i.qty).join("; "),(s.subtotal/100).toFixed(2),(s.discount/100).toFixed(2),(s.service/100).toFixed(2),(s.total/100).toFixed(2),s.method,(s.paid/100).toFixed(2),((s.change||0)/100).toFixed(2)].map(esc).join(","));}
   return "\ufeff"+lines.join("\r\n");}
 function pinHash(pin){let h=5381;const s="shoptill:"+pin;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return "h"+h.toString(16);}
-function csvEsc(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function csvEsc(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function parseCsvLine(line){const out=[];let cur="",q=false;for(let i=0;i<line.length;i++){const c=line[i];
   if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
   else if(c==='"')q=true;else if(c===","||c==="，"||c==="\t"){out.push(cur.trim());cur="";}else cur+=c;}
@@ -607,6 +613,32 @@ function migrateBackup(data){if(!data||!Array.isArray(data.products)||!Array.isA
     shop:{name:"",address:"",phone:"",waPhone:"",...(data.shop||{})},
     settings:(()=>{const s=data.settings||{};return {pointsEveryCents:s.pointsEveryCents??1000,pointValueCents:s.pointValueCents??10,blockOutOfStock:!!s.blockOutOfStock};})(),
     seq:Number(data.seq)||1};}
+
+/* encrypted backup: AES-GCM-256 + PBKDF2-SHA256, passphrase never stored */
+function b64enc(bytes){let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);}
+function b64dec(str){const bin=atob(str),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+function isEncryptedBackup(j){return !!(j&&j.format==="shoptill-encrypted-backup"&&j.ciphertext&&j.salt&&j.iv);}
+async function deriveBackupKey(pass,salt,iterations,subtle){
+  const km=await subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  return subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+async function encryptBackup(plainObj,pass,cryptoObj){
+  cryptoObj=cryptoObj||globalThis.crypto;
+  if(!pass||String(pass).length<8)throw new Error("passphrase-too-short");
+  const salt=cryptoObj.getRandomValues(new Uint8Array(16));
+  const iv=cryptoObj.getRandomValues(new Uint8Array(12)),iterations=210000;
+  const key=await deriveBackupKey(String(pass),salt,iterations,cryptoObj.subtle);
+  const ct=await cryptoObj.subtle.encrypt({name:"AES-GCM",iv},key,
+    new TextEncoder().encode(JSON.stringify(stripSecrets(plainObj))));
+  return {format:"shoptill-encrypted-backup",version:1,app:"small-shop-cashier",
+    kdf:"PBKDF2-SHA256",iterations,salt:b64enc(salt),iv:b64enc(iv),
+    ciphertext:b64enc(new Uint8Array(ct))};}
+async function decryptBackup(j,pass,cryptoObj){
+  cryptoObj=cryptoObj||globalThis.crypto;
+  if(!isEncryptedBackup(j))throw new Error("not-encrypted-backup");
+  const iterations=Math.min(Math.max(+j.iterations||210000,100000),2000000);
+  const key=await deriveBackupKey(String(pass||""),b64dec(j.salt),iterations,cryptoObj.subtle);
+  const pt=await cryptoObj.subtle.decrypt({name:"AES-GCM",iv:b64dec(j.iv)},key,b64dec(j.ciphertext));
+  return JSON.parse(new TextDecoder().decode(pt));}
 /*PURE-END*/
 
 const I18N={
@@ -623,14 +655,14 @@ advReport:"報表（近 7 日・熱賣・分類）",advHistory:"交易歷史搜�
 advSettings:"設定・PIN 鎖・私隱",setElder:"長者／SEN 模式（特大字）",setContrast:"高對比",setMotion:"減少動畫",
 setSpeak:"完成交易自動朗讀找續",fontSize:"字體大小",fontNormal:"標準",fontLarge:"大",fontXLarge:"特大",
 pinLabel:"設定 PIN（4–8 位數字，鎖進階設定防誤改；本機防誤改，唔係保安加密）",pinSet:"設定／更改 PIN",pinClear:"清除 PIN",lockNow:"立即鎖定進階",
-importLabel:"匯入 JSON 備份（會覆蓋現有資料）",wipe:"🗑 一鍵清除全部本機資料",
+importLabel:"匯入 JSON 備份（會覆蓋現有資料）",backupPass:"備份密碼（最少 8 字元，唔會儲存；唔記得就開唔返）",exportEncrypted:"匯出加密備份",encryptedHint:"會員電話同營業資料敏感，備份存去雲端或交接俾其他人建議用加密備份；匯入加密檔要先填同一密碼。",passTooShort:"密碼最少 8 字元",decryptFail:"解密失敗：密碼唔啱或檔案損壞，現有資料冇改變",wipe:"🗑 一鍵清除全部本機資料",
 privacyNote:"私隱：商品、交易、會員同設定只存喺呢部裝置嘅瀏覽器，唔上傳。會員電話等個人資料要先取得客人同意先記錄，店主負責保管；AI Key 只存本機、匯出剔除。清除瀏覽器資料會一併刪除，請定期備份 JSON。",
 basket:"購物籃",discountPct:"折扣 %",discountAmt:"折扣金額 HK$",serviceFee:"加一服務費（10%）",
 hold:"掛單",resume:"取回掛單",clearBasket:"清空籃",pay:"收款",
 paySub:"揀付款方式（只記錄）；現金就撳客人俾嘅鈔票大掣，或者直接輸入收咗幾多。",
 paidLabel:"客人俾咗（HK$）",exact:"啱啱好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收據（列印／複製）",
 receiptTitle:"收據（非正式發票）",print:"列印",copy:"複製文字",close:"關閉",
-footer:"街坊小店一站式 v2.0.2・離線可用・資料只存本機・唔收款唔接支付・收據非正式發票",
+footer:"街坊小店一站式 v2.1.0・離線可用・資料只存本機・唔收款唔接支付・收據非正式發票",
 all:"全部",uncat:"未分類",stock:"存",lowStock:"低存",outStock:"缺貨",emptyBasket:"購物籃係空嘅，撳左邊商品加入。",
 subtotal:"小計",discount:"折扣",service:"服務費（加一）",total:"總額",change:"找續",shortBy:"唔夠錢，仲差",
 enterPaid:"輸入客人俾咗幾多，或者撳鈔票大掣。",exactChange:"啱啱好，唔使找續。",giveBack:"找返俾客人：",
@@ -664,14 +696,14 @@ advReport:"报表（近 7 日・热卖・分类）",advHistory:"交易历史搜�
 advSettings:"设置・PIN 锁・隐私",setElder:"长者／SEN 模式（特大字）",setContrast:"高对比",setMotion:"减少动画",
 setSpeak:"完成交易自动朗读找续",fontSize:"字体大小",fontNormal:"标准",fontLarge:"大",fontXLarge:"特大",
 pinLabel:"设置 PIN（4–8 位数字，锁进阶设置防误改；本机防误改，不是保安加密）",pinSet:"设置／更改 PIN",pinClear:"清除 PIN",lockNow:"立即锁定进阶",
-importLabel:"导入 JSON 备份（会覆盖现有资料）",wipe:"🗑 一键清除全部本机资料",
+importLabel:"导入 JSON 备份（会覆盖现有资料）",backupPass:"备份密码（最少 8 字元，不会储存；忘记就打不开）",exportEncrypted:"汇出加密备份",encryptedHint:"会员电话和营业资料敏感，备份存去云端或交接给其他人建议用加密备份；汇入加密档要先填同一密码。",passTooShort:"密码最少 8 字元",decryptFail:"解密失败：密码不对或档案损坏，现有资料没有改变",wipe:"🗑 一键清除全部本机资料",
 privacyNote:"隐私：商品、交易、会员和设置只存在这部装置的浏览器，不上传。会员电话等个人资料要先取得客人同意才记录，店主负责保管；AI Key 只存本机、导出剔除。清除浏览器资料会一并删除，请定期备份 JSON。",
 basket:"购物篮",discountPct:"折扣 %",discountAmt:"折扣金额 HK$",serviceFee:"加一服务费（10%）",
 hold:"挂单",resume:"取回挂单",clearBasket:"清空篮",pay:"收款",
 paySub:"选付款方式（只记录）；现金就点客人给的钞票大按钮，或直接输入收了多少。",
 paidLabel:"客人给了（HK$）",exact:"刚刚好",paidClear:"清除收款",checkout:"✓ 完成交易",receipt:"收据（打印／复制）",
 receiptTitle:"收据（非正式发票）",print:"打印",copy:"复制文字",close:"关闭",
-footer:"街坊小店一站式 v2.0.2・离线可用・资料只存本机・不收款不接支付・收据非正式发票",
+footer:"街坊小店一站式 v2.1.0・离线可用・资料只存本机・不收款不接支付・收据非正式发票",
 all:"全部",uncat:"未分类",stock:"存",lowStock:"低存",outStock:"缺货",emptyBasket:"购物篮是空的，点左边商品加入。",
 subtotal:"小计",discount:"折扣",service:"服务费（加一）",total:"总额",change:"找续",shortBy:"不够钱，还差",
 enterPaid:"输入客人给了多少，或点钞票大按钮。",exactChange:"刚刚好，不用找续。",giveBack:"找给客人：",
@@ -705,14 +737,14 @@ advReport:"Reports (last 7 days · top sellers · categories)",advHistory:"Sales
 advSettings:"Settings · PIN lock · Privacy",setElder:"Elder / SEN mode (extra-large text)",setContrast:"High contrast",setMotion:"Reduce motion",
 setSpeak:"Read change aloud after each sale",fontSize:"Font size",fontNormal:"Standard",fontLarge:"Large",fontXLarge:"Extra large",
 pinLabel:"Set PIN (4–8 digits, locks Advanced settings against accidental changes; on-device guard, not security encryption)",pinSet:"Set / change PIN",pinClear:"Clear PIN",lockNow:"Lock Advanced now",
-importLabel:"Import JSON backup (overwrites current data)",wipe:"🗑 Erase all on-device data",
+importLabel:"Import JSON backup (overwrites current data)",backupPass:"Backup passphrase (min 8 characters, never stored; forgotten = unrecoverable)",exportEncrypted:"Export encrypted backup",encryptedHint:"Member phone numbers and sales data are sensitive: use an encrypted backup when storing in the cloud or handing over. Enter the same passphrase before importing an encrypted file.",passTooShort:"Passphrase must be at least 8 characters",decryptFail:"Decryption failed: wrong passphrase or damaged file; current data unchanged",wipe:"🗑 Erase all on-device data",
 privacyNote:"Privacy: products, sales, members and settings live only in this device's browser; nothing is uploaded. Record member phone numbers only with consent — the owner is responsible for safeguarding them. AI keys stay on-device and are stripped from exports. Clearing browser data deletes everything — back up JSON regularly.",
 basket:"Basket",discountPct:"Discount %",discountAmt:"Discount amount HK$",serviceFee:"10% service charge",
 hold:"Hold order",resume:"Recall held order",clearBasket:"Clear basket",pay:"Payment",
 paySub:"Choose a payment method (recorded only). For cash, tap the banknote buttons the customer handed over, or type the amount received.",
 paidLabel:"Customer paid (HK$)",exact:"Exact amount",paidClear:"Clear payment",checkout:"✓ Complete sale",receipt:"Receipt (print / copy)",
 receiptTitle:"Receipt (not a formal invoice)",print:"Print",copy:"Copy text",close:"Close",
-footer:"ShopTill HK One-Stop v2.0.2 · Works offline · Data stays on device · No payment processing · Receipt is not a formal invoice",
+footer:"ShopTill HK One-Stop v2.1.0 · Works offline · Data stays on device · No payment processing · Receipt is not a formal invoice",
 all:"All",uncat:"Uncategorised",stock:"Stock",lowStock:"Low",outStock:"Out of stock",emptyBasket:"Basket is empty — tap a product to add it.",
 subtotal:"Subtotal",discount:"Discount",service:"Service charge (10%)",total:"Total",change:"Change",shortBy:"Not enough — short by",
 enterPaid:"Enter how much the customer paid, or tap the banknote buttons.",exactChange:"Exact amount — no change needed.",giveBack:"Give back:",
@@ -1094,8 +1126,16 @@ function bind(){
     state.pinHash=pinHash(pin);advUnlocked=true;$("pinInput").value="";save();toast(t("pinSaved"));};
   $("pinClearBtn").onclick=()=>{state.pinHash=null;save();toast(t("pinCleared"));};
   $("lockNowBtn").onclick=()=>{advUnlocked=false;state.mode="simple";save();renderAll();toast(t("locked"));};
+  $("exportEncryptedBtn").onclick=async()=>{const pass=$("backupPass").value;
+    if(!pass||pass.length<8){toast(t("passTooShort"));return;}
+    try{const j=await encryptBackup({app:"small-shop-cashier",version:2,exportedAt:new Date().toISOString(),products:state.products,sales:state.sales,members:state.members,orders:state.orders,stockMoves:state.stockMoves,shop:state.shop,settings:state.settings,seq:state.seq},pass);
+      download("shoptill-encrypted-backup-"+dayKey(Date.now())+".json",JSON.stringify(j,null,2),"application/json");
+      $("backupPass").value="";}catch(err){toast(t("decryptFail"));}};
   $("importFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
-    r.onload=()=>{try{const data=JSON.parse(r.result);
+    r.onload=async()=>{try{let data=JSON.parse(r.result);
+      if(isEncryptedBackup(data)){const pass=$("backupPass").value;
+        if(!pass||pass.length<8){toast(t("passTooShort"));return;}
+        try{data=await decryptBackup(data,pass);}catch(err){toast(t("decryptFail"));return;}}
       const mig=migrateBackup(stripSecrets(data));if(!mig)throw new Error("bad");
       state.products=mig.products;state.sales=mig.sales;state.members=mig.members;state.orders=mig.orders;
       state.stockMoves=mig.stockMoves;state.shop=mig.shop;state.settings=mig.settings;state.seq=mig.seq;
@@ -1193,7 +1233,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){/* single
 <!-- update-check:start -->
 <script>
 (function(){try{
-var CUR="2.0.2",REPO="matthewksc1219/mini-pos-change",REMOTE=1;
+var CUR="2.1.0",REPO="matthewksc1219/mini-pos-change",REMOTE=1;
 var K="uc2_"+REPO.replace(/\W/g,"_");
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(K+k);localStorage.setItem(K+k,v)}catch(e){return null}}
 function lang(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/lang|locale|language/i.test(k)){var v=localStorage.getItem(k)||"";if(/en/i.test(v))return"en";if(/hans|zh-cn|sc/i.test(v))return"zh-Hans";if(/hant|zh/i.test(v))return"zh-Hant"}}}catch(e){}

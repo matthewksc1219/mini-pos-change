@@ -1,10 +1,10 @@
 {
-  "version": "2.0.2",
-  "released": "2026-12-19",
+  "version": "2.1.0",
+  "released": "2026-12-29",
   "url": "https://github.com/matthewksc1219/mini-pos-change",
   "notes": {
-    "zh-Hant": "冇廣告版：移除廣告位同付費去廣告開關，任何人都可以用，全部功能開放、唔設付費牆。",
-    "zh-Hans": "无广告版：移除广告位和付费去广告开关，任何人都可以使用，全部功能开放、不设付费墙。",
-    "en": "Ad-free edition: ad slot and paid ad-removal toggle removed; open to everyone with all features unlocked and no paywall."
+    "zh-Hant": "v2.1.0：加密備份（AES-GCM，備份密碼永不儲存、匯入自動辨認、錯密碼唔改現有資料）、CSV 公式注入防護。會員同營業資料只存裝置，免費冇廣告。",
+    "zh-Hans": "v2.1.0：加密备份（AES-GCM，备份密码永不储存、汇入自动辨认、错密码不改现有资料）、CSV 公式注入防护。会员和营业资料只存装置，免费无广告。",
+    "en": "v2.1.0: encrypted backup (AES-GCM, passphrase never stored, auto-detected on import, wrong passphrase leaves data unchanged) and CSV formula-injection guard. Member and sales data stays on-device; free, no ads."
   }
 }

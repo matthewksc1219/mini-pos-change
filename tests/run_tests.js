@@ -205,5 +205,25 @@ ok("no ad demo / paywall wording",!/廣告示範|示範位|去廣告|付費版|p
 const legacyMig=migrateBackup({products:[],sales:[],settings:{pointsEveryCents:500,adFreeDemo:true}});
 ok("legacy ad setting stripped on migrate",!("adFreeDemo" in legacyMig.settings)&&legacyMig.settings.pointsEveryCents===500);
 
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail?1:0);
+// v2.1 encrypted backup + CSV formula guard
+ok("csv formula guard =",membersToCsv([{id:"u9",name:"=HYPERLINK(\"x\")",phone:"+85291234567",tier:"normal",points:0,note:"@cmd"}],[]).includes("'=HYPERLINK"));
+ok("csv formula guard phone/note",membersToCsv([{id:"u9",name:"x",phone:"+852",tier:"normal",points:0,note:"-note"}],[]).includes("'+852"));
+ok("sales csv formula guard",salesToCsv([{id:"=1",ts:now,items:[{name:"@茶",qty:1}],subtotal:100,discount:0,service:0,total:100,method:"cash",paid:100,change:0}]).includes("'=1"));
+ok("ui encrypted backup",html.includes('id="exportEncryptedBtn"')&&html.includes('id="backupPass"'));
+(async()=>{
+  const plain={app:"small-shop-cashier",version:2,products:[{id:"a",name:"凍檸茶",priceCents:1800,stock:5}],sales:[],
+    members:[{id:"m1",name:"SecretMember",phone:"91234567"}],apiKey:"sk-"+"1234567890abcdef1234"};
+  const j=await encryptBackup(plain,"correct horse battery");
+  ok("encrypted recognised",isEncryptedBackup(j));
+  const raw=JSON.stringify(j);
+  ok("ciphertext hides member/phone/key",!raw.includes("SecretMember")&&!raw.includes("91234567")&&!raw.includes("sk-1234"));
+  const back=await decryptBackup(j,"correct horse battery");
+  eq("decrypt round-trip member",back.members[0].name,"SecretMember");
+  ok("decrypt strips key",!("apiKey" in back));
+  let wrong=false;try{await decryptBackup(j,"wrong passphrase");}catch(e){wrong=true;}
+  ok("wrong passphrase rejected",wrong);
+  let short=false;try{await encryptBackup(plain,"short");}catch(e){short=true;}
+  ok("short passphrase rejected",short);
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(1);});
